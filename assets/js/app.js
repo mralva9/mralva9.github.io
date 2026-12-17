@@ -301,7 +301,7 @@
 
     var cnt = document.createElement('span');
     cnt.className = 'pl-count';
-    var count = p.vids && p.vids.length ? p.vids.length : (p.n || 0);
+    var count = (p.vids && p.vids.length) || 0;
     cnt.textContent = count + ' فيديو';
     thumb.appendChild(cnt);
     a.appendChild(thumb);
@@ -521,9 +521,15 @@
   var PLSORTED = (function () {
     var seen = {};
     VIDEOS.forEach(function (v) { seen[v.id] = v.v || 0; });
-    return PLAYLISTS.slice().sort(function (a, b) {
-      var an = (a.vids && a.vids.length) || a.n || 0;
-      var bn = (b.vids && b.vids.length) || b.n || 0;
+    /* القوايم الفاضية أو اللي من غير غلاف بتتشال من العرض */
+    var usable = PLAYLISTS.filter(function (p) { return p.vids && p.vids.length > 0; });
+    return usable.sort(function (a, b) {
+      /* القايمة المثبتة (pin) بتفضل الأول دايمًا */
+      var ap = a.pin ? 1 : 0;
+      var bp = b.pin ? 1 : 0;
+      if (ap !== bp) return bp - ap;
+      var an = (a.vids && a.vids.length) || 0;
+      var bn = (b.vids && b.vids.length) || 0;
       if (bn !== an) return bn - an;
       function views(p) {
         var t = 0;

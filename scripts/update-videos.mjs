@@ -25,6 +25,12 @@ const CATS = [
   ['gold', 'الذهب والمعادن'],
 ];
 
+/* قوايم بتتشال نهائيًا: أعضاء فقط أو فاضية من غير غلاف */
+const SKIP_PLAYLISTS = new Set([
+  'PLttY6nbKwy2R8i7VBZ6zVGsvhPqXVpYN_', // أفضل فرص للإستثمار في البورصه (أعضاء فقط)
+  'PLttY6nbKwy2REHUI90g-j0SayqccQLM4w', // كورس متقدم للتحليل الفني (أعضاء فقط)
+]);
+
 const RULES = [
   ['sharia', ['شريعه', 'متوافق', 'حلال', 'بشائر', 'الحصن', 'الكنز']],
   ['tech', ['تحليل فني', 'دعم والمقاوم', 'مراحل', 'مرحله', 'تجميع', 'بيجمع', 'تصريف', 'هبوط', 'صعود', 'المقاومه', 'الفني']],
@@ -158,6 +164,15 @@ function buildJs(data) {
 async function main() {
   const data = JSON.parse(await readFile(DATA_FILE, 'utf8'));
 
+  if (process.env.REBUILD_ONLY === '1') {
+    data.playlists = data.playlists.filter((p) => !SKIP_PLAYLISTS.has(p.id));
+    await writeFile(JS_FILE, buildJs(data), 'utf8');
+    console.log('أعيد بناء videos.js من data.json: قوايم ' + data.playlists.length);
+    return;
+  }
+
+  data.playlists = data.playlists.filter((p) => !SKIP_PLAYLISTS.has(p.id));
+
   // ---- RSS: فيديوهات + شورتس
   let feed;
   try {
@@ -214,6 +229,7 @@ async function main() {
       let added = 0;
       let updated = 0;
       for (const f of found) {
+        if (SKIP_PLAYLISTS.has(f.id)) continue;
         const ex = known.get(f.id);
         if (ex) {
           if (f.t && ex.t !== f.t) { ex.t = f.t; updated++; }
