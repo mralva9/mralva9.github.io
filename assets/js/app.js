@@ -148,9 +148,7 @@
     var a = document.createElement('a');
     a.className = 'card';
     a.id = 'video-' + v.id;
-    a.href = 'https://www.youtube.com/watch?v=' + v.id;
-    a.target = '_blank';
-    a.rel = 'noopener';
+    a.href = '/videos/' + v.id + '.html';
     a.setAttribute('aria-label', (v.t || 'فيديو') + ' — تشغيل على الموقع');
 
     var thumb = document.createElement('div');
@@ -221,6 +219,13 @@
       link.style.textDecoration = 'none';
       link.textContent = 'شوفه على يوتيوب ↗';
       b.appendChild(link);
+      var page = document.createElement('a');
+      page.className = 'card-meta';
+      page.href = '/videos/' + v.id + '.html';
+      page.style.textDecoration = 'none';
+      page.style.marginInlineStart = '14px';
+      page.textContent = 'صفحة الفيديو';
+      b.appendChild(page);
       wrap.appendChild(b);
       a.replaceWith(wrap);
     });
