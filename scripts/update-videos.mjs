@@ -101,7 +101,7 @@ function writeData(items) {
     channelId: CHANNEL_ID,
     subscribers: '9.63 ألف',
     views: '708,047',
-    joined: '2020-04-26',
+    joined: '2025',
     generated: new Date().toISOString().slice(0, 10),
     cats: CATS.map(([id, label]) => ({ id, label })),
   };

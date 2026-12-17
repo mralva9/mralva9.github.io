@@ -5,7 +5,7 @@ window.SITE_META = {
   "channelId": "UCA57sC0WGlhx-Em3Yi9o1Gw",
   "subscribers": "9.63 ألف",
   "views": "708,047",
-  "joined": "2020-04-26",
+  "joined": "2025",
   "generated": "2026-12-17",
   "cats": [
     {
