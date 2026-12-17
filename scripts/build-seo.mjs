@@ -9,7 +9,7 @@
  * - sitemap.xml جديد يغطي كل الصفحات.
  * السكربت آمن إنه يتشغل كل يوم: بيقرا data.json بس، ومش بيلمس app.js ولا style.css.
  */
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, access } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
@@ -81,6 +81,30 @@ function arDate(iso) {
   }
 }
 
+/* ---------- غلاف كل قايمة تشغيل ----------
+   لو القايمة مالها غلاف محلي، بيتاخد غلاف أول فيديو متاح فيها، عشان مفيش مربع مكسور. */
+async function ensureCovers(playlists, videos) {
+  const have = new Set(videos.map((v) => v.id));
+  const dir = path.join(ROOT, 'assets/playlists');
+  await mkdir(dir, { recursive: true });
+  let made = 0;
+  for (const p of playlists) {
+    const target = path.join(dir, p.id + '.webp');
+    let exists = true;
+    try { await access(target); } catch (e) { exists = false; }
+    if (exists) continue;
+    const first = (p.vids || []).find((id) => have.has(id));
+    if (!first) continue;
+    const src = path.join(ROOT, 'assets/thumbs', first + '.webp');
+    try {
+      await access(src);
+      await copyFile(src, target);
+      made++;
+    } catch (e) { /* مفيش صورة للفيديو، هيتصرف وقت العرض */ }
+  }
+  return made;
+}
+
 /* ---------- قراءة بيانات النصايح من app.js ---------- */
 async function readQuotes() {
   const app = await readFile(path.join(ROOT, 'assets/js/app.js'), 'utf8');
@@ -109,7 +133,7 @@ function todayQuotes(quotes) {
 const HEAD_ICONS = `<link rel="icon" href="/assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/img/logo-mark.png">
 <link rel="preload" href="/assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/style.css?v=7">
+<link rel="stylesheet" href="/assets/css/style.css?v=8">
 <script>
 (function () {
   try {
@@ -422,6 +446,8 @@ async function main() {
     for (const id of p.vids || []) (vidToPlaylists[id] = vidToPlaylists[id] || []).push(p.id);
   }
 
+  const coversMade = await ensureCovers(playlists, videos);
+
   const ctx = { videos, shorts, playlists, cats, byCat, vidToPlaylists, quotes, people };
 
   // صفحات الفيديوهات
@@ -458,6 +484,7 @@ async function main() {
   console.log(`صفحات فيديوهات: ${videos.length}`);
   console.log(`فهرس: videos/index.html`);
   console.log(`sitemap: ${videos.length + 3} رابط`);
+  console.log(`أغلفة قوايم اتعملت من صور الفيديوهات: ${coversMade}`);
 }
 
 main().catch((err) => {

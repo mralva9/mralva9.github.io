@@ -130,6 +130,32 @@
     return img;
   }
 
+  /* غلاف قايمة التشغيل: الملف المحلي، ولو مش موجود أو فشل بيتحول لصورة أول فيديو
+     في القايمة بدل ما يظهر مربع مكسور. */
+  function playlistCover(p) {
+    var vids = p.vids || [];
+    var first = '';
+    for (var i = 0; i < vids.length; i++) {
+      if (vidMap[vids[i]] || EXTRA[vids[i]]) { first = vids[i]; break; }
+    }
+    if (!first && vids.length) first = vids[0];
+    var img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    var fallback = first ? 'assets/thumbs/' + first + '.webp' : '';
+    img.src = 'assets/playlists/' + p.id + '.webp?v=' + (META.generated || '1');
+    img.addEventListener('error', function () {
+      if (fallback && img.getAttribute('data-fb') !== '1') {
+        img.setAttribute('data-fb', '1');
+        img.src = fallback;
+        return;
+      }
+      img.remove();
+    });
+    return img;
+  }
+
   function embedInto(host, id, title, ratioClass) {
     var frame = document.createElement('div');
     frame.className = 'frame';
@@ -292,7 +318,7 @@
 
     var thumb = document.createElement('div');
     thumb.className = 'thumb';
-    thumb.appendChild(thumbImg(p.id, 'playlists'));
+    thumb.appendChild(playlistCover(p));
 
     var stack = document.createElement('span');
     stack.className = 'pl-stack';
