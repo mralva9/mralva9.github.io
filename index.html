@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مستر ألفا | استثمار وبورصة بالعربي</title>
+<meta name="description" content="موقع مستر ألفا: فيديوهات عن الاستثمار والبورصة المصرية، صناديق الاستثمار، التحليل الأساسي وإدارة المال — مرتبة بالموضوع وبتتحدث مع كل فيديو جديد.">
+<meta name="theme-color" content="#0C1116">
+<meta property="og:type" content="website">
+<meta property="og:title" content="مستر ألفا | استثمار وبورصة بالعربي">
+<meta property="og:description" content="فيديوهات عن الاستثمار والبورصة المصرية وصناديق الاستثمار والتحليل الأساسي، مرتبة بالموضوع.">
+<meta property="og:image" content="assets/img/logo.png">
+<meta property="og:locale" content="ar_EG">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/logo-mark.png">
+<link rel="preload" href="assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/plex-arabic-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#videos">تخطَّ إلى الفيديوهات</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="مستر ألفا — الرئيسية">
+      <img src="assets/img/logo-mark.png" alt="" width="34" height="45">
+      <span class="brand-name">مستر ألفا</span>
+    </a>
+    <nav class="nav" aria-label="التنقل">
+      <a href="#videos">الفيديوهات</a>
+      <a href="#about">عني</a>
+    </nav>
+    <a class="btn btn-outline btn-sm" href="https://www.youtube.com/@mr_alva" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path fill="currentColor" d="M9 7.5v9l7.5-4.5z"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M3.2 8.4c.2-1.3 1.2-2.3 2.5-2.5C7.6 5.7 10 5.6 12 5.6s4.4.1 6.3.3c1.3.2 2.3 1.2 2.5 2.5.2 1.2.2 2.4.2 3.6s0 2.4-.2 3.6c-.2 1.3-1.2 2.3-2.5 2.5-1.9.2-4.3.3-6.3.3s-4.4-.1-6.3-.3c-1.3-.2-2.3-1.2-2.5-2.5C3 14.4 3 13.2 3 12s0-2.4.2-3.6Z"/></svg>
+      <span>يوتيوب</span>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">استثمار وبورصة بالعربي</p>
+        <h1>مستر ألفا</h1>
+        <p class="lede">بشرح الاستثمار والبورصة المصرية بطريقة تفهمها من أول مرة.</p>
+        <p class="sub">أسهم، صناديق استثمار، تحليل أساسي، وإدارة محفظة — بأمثلة من السوق المصري وأرقام حقيقية، ومن غير كلام كبير.</p>
+        <div class="hero-actions">
+          <a class="btn btn-solid" href="#videos">اتفرج على الفيديوهات</a>
+          <a class="btn btn-outline" href="https://www.youtube.com/@mr_alva" target="_blank" rel="noopener">القناة على يوتيوب</a>
+        </div>
+        <dl class="stats">
+          <div><dt>مشترك</dt><dd>9.6 ألف</dd></div>
+          <div><dt>مشاهدة</dt><dd>708 ألف</dd></div>
+          <div><dt>فيديو</dt><dd id="stat-count">173</dd></div>
+        </dl>
+      </div>
+      <div class="hero-logo">
+        <img src="assets/img/logo.png" alt="شعار مستر ألفا" width="672" height="764">
+      </div>
+    </div>
+  </section>
+
+  <section class="library" id="videos">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2>مكتبة الفيديوهات</h2>
+          <p class="section-sub">كل فيديوهات القناة مرتبة بالموضوع. دوس على أي فيديو يتشغّل هنا على طول.</p>
+        </div>
+        <div class="search">
+          <label class="sr-only" for="q">ابحث في الفيديوهات</label>
+          <input id="q" type="search" placeholder="ابحث… مثلاً: صناديق، ذهب، تحليل" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="filters" id="filters" role="group" aria-label="فلترة بالموضوع"></div>
+
+      <div class="grid" id="grid" aria-live="polite"></div>
+      <p class="empty" id="empty" hidden>مفيش نتايج مطابقة. جرّب كلمة تانية أو اختار «الكل».</p>
+
+      <div class="more-wrap">
+        <button class="btn btn-outline" id="more" type="button">شوف المزيد</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <div class="wrap about-inner">
+      <div class="about-copy">
+        <h2>مين مستر ألفا؟</h2>
+        <p>بدأت القناة سنة 2020، ومن يومها الحاجة اللي بحاول أعملها واحدة: أشرح الاستثمار بالعربي بطريقة تنفع اللي لسه بيبدأ، من غير وعود سريعة ومن غير تعقيد.</p>
+        <p>الفيديوهات بتغطي البورصة المصرية: أسهم، صناديق استثمار البنوك وشركات التأمين، تحليل أساسي للقطاعات، وأدوات زي ثاندر. بستخدم أرقام حقيقية من السوق ومن نشرات الصناديق، وبشرح إزاي تقرا الأرقام بنفسك بدل ما تعتمد على حد.</p>
+        <p class="note">المحتوى للتوعية والتثقيف فقط، وليس توصية بالشراء أو البيع. قرار الشراء والبيع وإدارة فلوسك قرارك أنت.</p>
+      </div>
+      <div class="about-side">
+        <h3>تابعني</h3>
+        <ul class="links">
+          <li><a href="https://www.youtube.com/@mr_alva" target="_blank" rel="noopener">يوتيوب — القناة الأساسية</a></li>
+          <li><a href="https://www.youtube.com/@alva_9" target="_blank" rel="noopener">قناة تحليل الأسهم</a></li>
+          <li><a href="https://www.instagram.com/mr_alva99" target="_blank" rel="noopener">إنستجرام</a></li>
+          <li><a href="https://t.me/mralva9" target="_blank" rel="noopener">تليجرام</a></li>
+          <li><a href="https://www.tiktok.com/@mr_alva9" target="_blank" rel="noopener">تيك توك</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <img src="assets/img/logo-mark.png" alt="" width="26" height="34" loading="lazy">
+      <span>مستر ألفا <span class="copy" dir="ltr">© <span id="year">2026</span></span></span>
+    </div>
+    <p class="footer-note">الموقع بيتحدّث تلقائيًا مع كل فيديو جديد على القناة.</p>
+  </div>
+</footer>
+
+<script src="assets/js/videos.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

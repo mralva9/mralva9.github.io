@@ -1,0 +1,35 @@
+name: تحديث الفيديوهات
+
+on:
+  schedule:
+    # كل يوم الساعة 6 الصبح UTC (8 الصبح بتوقيت القاهرة)
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: سحب خلاصة القناة وتحديث البيانات
+        run: node scripts/update-videos.mjs
+
+      - name: حفظ التغييرات
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/js/videos.js videos.json
+          if git diff --cached --quiet; then
+            echo "مفيش فيديوهات جديدة"
+          else
+            git commit -m "تحديث تلقائي: فيديوهات جديدة من يوتيوب"
+            git push
+          fi
