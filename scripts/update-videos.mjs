@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 /**
- * يقرأ خلاصة RSS بتاعة القناة ويضيف أي فيديو جديد لملف الموقع.
- * يشتغل من GitHub Actions كل يوم، وممكن تشغله يدوي: node scripts/update-videos.mjs
+ * يحدّث بيانات الموقع من قناة يوتيوب:
+ * - الفيديوهات الطويلة والشورتس من خلاصة RSS (أحدث 15 عنصر).
+ * - قوايم التشغيل: بيقرأ صفحة /playlists ويحدّث العناوين والأعداد (بدون ما يلمس فيديوهات القوايم).
+ * لو حاجة فشلت، السكربت بيطبع تحذير ويسيب البيانات القديمة زي ما هي، ومش بيكسر الموقع.
  */
 import { readFile, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 const CHANNEL_ID = 'UCA57sC0WGlhx-Em3Yi9o1Gw';
+const HANDLE = '@mr_alva';
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
+const DATA_FILE = path.join(ROOT, 'data.json');
 const JS_FILE = path.join(ROOT, 'assets/js/videos.js');
-const JSON_FILE = path.join(ROOT, 'videos.json');
 
 const CATS = [
   ['funds', 'صناديق الاستثمار'],
@@ -46,9 +48,7 @@ function norm(s) {
 
 function classify(title) {
   const t = norm(title).replace(/ذهبيه/g, '').replace(/ذهبي/g, '');
-  for (const [cat, words] of RULES) {
-    if (words.some((w) => t.includes(norm(w)))) return cat;
-  }
+  for (const [cat, words] of RULES) if (words.some((w) => t.includes(norm(w)))) return cat;
   if (APP_WORDS.some((w) => t.includes(w)) && !['صندوق', 'صناديق', 'الصندوق'].some((w) => t.includes(w))) return 'apps';
   if (FUND_WORDS.some((w) => t.includes(w))) return 'funds';
   if (MONEY_WORDS.some((w) => t.includes(w))) return 'money';
@@ -58,16 +58,21 @@ function classify(title) {
 }
 
 function unescapeXml(s) {
-  return s
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&');
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+}
+
+async function get(url) {
+  const res = await fetch(url, {
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; mr-alva-site-updater/1.0)', 'accept-language': 'ar-EG,ar;q=0.9' },
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+  return res.text();
 }
 
 function parseFeed(xml) {
-  const out = [];
-  const entries = xml.split('<entry>').slice(1);
-  for (const raw of entries) {
+  const out = { videos: [], shorts: [] };
+  for (const raw of xml.split('<entry>').slice(1)) {
     const entry = raw.split('</entry>')[0];
     const id = (entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/) || [])[1];
     const title = (entry.match(/<title>([\s\S]*?)<\/title>/) || [])[1];
@@ -75,91 +80,161 @@ function parseFeed(xml) {
     const link = (entry.match(/<link rel="alternate" href="([^"]+)"/) || [])[1] || '';
     const views = (entry.match(/<media:statistics views="(\d+)"/) || [])[1];
     if (!id || !title) continue;
-    if (link.includes('/shorts/')) continue; // الشورتس مش جزء من مكتبة الفيديوهات
-    out.push({
+    const item = {
       id,
       title: unescapeXml(title).trim(),
       date: published ? published.slice(0, 10) : '',
       views: views ? Number(views) : 0,
-    });
+    };
+    if (link.includes('/shorts/')) out.shorts.push(item);
+    else out.videos.push(item);
   }
   return out;
 }
 
-function readData(jsSource) {
-  const start = jsSource.indexOf('window.VIDEOS = [');
-  const end = jsSource.lastIndexOf('];');
-  if (start === -1 || end === -1) throw new Error('مش لاقي window.VIDEOS في الملف');
-  const body = jsSource.slice(start + 'window.VIDEOS = '.length, end + 1).replace(/,\s*\]$/, ']');
-  return JSON.parse(body);
+function parsePlaylists(html) {
+  const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
+  if (!m) return [];
+  let data;
+  try {
+    data = JSON.parse(m[1]);
+  } catch (e) {
+    return [];
+  }
+  const found = [];
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return;
+    if (o.lockupViewModel) {
+      const lv = o.lockupViewModel;
+      if (lv.contentType === 'LOCKUP_CONTENT_TYPE_PLAYLIST' && lv.contentId) {
+        const md = lv?.metadata?.lockupMetadataViewModel || {};
+        let badge = '';
+        const findBadge = (x) => {
+          if (!x || typeof x !== 'object' || badge) return;
+          if (x.thumbnailBadgeViewModel && x.thumbnailBadgeViewModel.text) badge = x.thumbnailBadgeViewModel.text;
+          Object.values(x).forEach(findBadge);
+        };
+        findBadge(lv.contentImage);
+        const num = (badge.match(/(\d+)/) || [])[1];
+        found.push({
+          id: lv.contentId,
+          t: md?.title?.content || '',
+          n: num ? Number(num) : 0,
+        });
+      }
+    }
+    Object.values(o).forEach(walk);
+  };
+  walk(data);
+  return found;
 }
 
-function writeData(items) {
+function buildJs(data) {
   const meta = {
     channel: 'Mr_Alva',
-    handle: '@mr_alva',
+    handle: HANDLE,
     channelId: CHANNEL_ID,
-    subscribers: '9.63 ألف',
-    views: '708,047',
+    subscribers: data.meta.subscribers,
+    views: data.meta.views,
     joined: '2025',
+    site: 'https://mralva9.github.io/',
     generated: new Date().toISOString().slice(0, 10),
     cats: CATS.map(([id, label]) => ({ id, label })),
   };
-  const lines = [];
-  lines.push('/* بيانات فيديوهات قناة Mr_Alva — يتم تحديثها تلقائيًا من خلاصة RSS عبر GitHub Actions. */');
-  lines.push('window.SITE_META = ' + JSON.stringify(meta, null, 2) + ';');
-  lines.push('window.VIDEOS = [');
-  lines.push(items.map((v) => '  ' + JSON.stringify(v)).join(',\n'));
-  lines.push('];');
+  const lines = ['/* بيانات موقع مستر ألفا: فيديوهات + شورتس + قوايم تشغيل. بيتحدث تلقائيًا من GitHub Actions. */'];
+  lines.push('window.SITE_META = ' + JSON.stringify(meta, null, 1) + ';');
+  const arr = (name, list) => {
+    lines.push('window.' + name + ' = [');
+    lines.push(list.map((x) => '  ' + JSON.stringify(x)).join(',\n'));
+    lines.push('];');
+  };
+  arr('VIDEOS', data.videos);
+  arr('SHORTS', data.shorts);
+  arr('PLAYLISTS', data.playlists);
+  lines.push('window.EXTRA = ' + JSON.stringify(data.extra) + ';');
   return lines.join('\n') + '\n';
 }
 
 async function main() {
-  const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`, {
-    headers: { 'user-agent': 'mr-alva-site-updater/1.0' },
-  });
-  if (!res.ok) throw new Error('فشل تحميل الخلاصة: ' + res.status);
-  const feed = parseFeed(await res.text());
-  if (!feed.length) throw new Error('الخلاصة رجعت فاضية');
+  const data = JSON.parse(await readFile(DATA_FILE, 'utf8'));
 
-  const source = await readFile(JS_FILE, 'utf8');
-  const items = readData(source);
-  const byId = new Map(items.map((v) => [v.id, v]));
-
-  let added = 0;
-  let touched = 0;
-  for (const f of feed) {
-    const existing = byId.get(f.id);
-    if (existing) {
-      if (f.views && existing.v !== f.views) {
-        existing.v = f.views;
-        touched++;
-      }
-      if (f.date && !existing.dt) existing.dt = f.date;
-      continue;
-    }
-    const item = {
-      id: f.id,
-      t: f.title,
-      c: classify(f.title),
-      d: '',
-      v: f.views,
-      l: 0,
-      dt: f.date,
-      r: existsSync(path.join(ROOT, 'assets/thumbs', f.id + '.webp')) ? 0 : 1,
-    };
-    if (!item.r) delete item.r;
-    items.push(item);
-    byId.set(f.id, item);
-    added++;
+  // ---- RSS: فيديوهات + شورتس
+  let feed;
+  try {
+    feed = parseFeed(await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`));
+  } catch (e) {
+    console.error('تعذر تحميل خلاصة RSS، مفيش تغيير:', e.message);
+    process.exit(1);
+  }
+  if (!feed.videos.length && !feed.shorts.length) {
+    console.error('الخلاصة رجعت فاضية، مفيش تغيير');
+    process.exit(1);
   }
 
-  // الأحدث فوق: اللي معاه تاريخ ينزل الأول، والباقي بيفضل بترتيبه
-  items.sort((a, b) => String(b.dt || '').localeCompare(String(a.dt || '')));
+  const vMap = new Map(data.videos.map((v) => [v.id, v]));
+  let addedV = 0;
+  let touchedV = 0;
+  for (const f of feed.videos) {
+    const ex = vMap.get(f.id);
+    if (ex) {
+      if (f.views && ex.v !== f.views) { ex.v = f.views; touchedV++; }
+      if (f.date && !ex.dt) ex.dt = f.date;
+      continue;
+    }
+    const item = { id: f.id, t: f.title, c: classify(f.title), d: '', v: f.views, l: 0, dt: f.date, r: 1 };
+    data.videos.push(item);
+    vMap.set(f.id, item);
+    addedV++;
+  }
+  data.videos.sort((a, b) => String(b.dt || '').localeCompare(String(a.dt || '')));
 
-  await writeFile(JS_FILE, writeData(items), 'utf8');
-  await writeFile(JSON_FILE, JSON.stringify(items, null, 1) + '\n', 'utf8');
-  console.log(`فيديوهات: ${items.length} | جديد: ${added} | تحديث مشاهدات: ${touched}`);
+  const sMap = new Map(data.shorts.map((s) => [s.id, s]));
+  let addedS = 0;
+  let touchedS = 0;
+  for (const f of feed.shorts) {
+    const ex = sMap.get(f.id);
+    if (ex) {
+      if (f.views && ex.v !== f.views) { ex.v = f.views; touchedS++; }
+      continue;
+    }
+    const item = { id: f.id, t: f.title, v: f.views };
+    data.shorts.unshift(item);
+    sMap.set(f.id, item);
+    addedS++;
+  }
+
+  // ---- قوايم التشغيل: تحديث الميتاداتا فقط
+  let plNote = 'بدون تغيير';
+  try {
+    const found = parsePlaylists(await get(`https://www.youtube.com/${HANDLE}/playlists?hl=ar`));
+    if (!found.length) {
+      plNote = 'الصفحة اتقرأت بس مفيش قوايم — سيبت القديم زي ما هو';
+    } else {
+      const known = new Map(data.playlists.map((p) => [p.id, p]));
+      let added = 0;
+      let updated = 0;
+      for (const f of found) {
+        const ex = known.get(f.id);
+        if (ex) {
+          if (f.t && ex.t !== f.t) { ex.t = f.t; updated++; }
+          if (f.n && ex.n !== f.n) { ex.n = f.n; updated++; }
+        } else {
+          data.playlists.push({ id: f.id, t: f.t, n: f.n, vids: [] });
+          added++;
+        }
+      }
+      plNote = `قوايم: ${found.length} على القناة، جديد ${added}، متحدّث ${updated}`;
+    }
+  } catch (e) {
+    plNote = 'تعذر قراءة صفحة القوايم، سيبت القديم: ' + e.message;
+  }
+
+  data.meta = { ...data.meta, joined: '2025' };
+  await writeFile(DATA_FILE, JSON.stringify(data, null, 1) + '\n', 'utf8');
+  await writeFile(JS_FILE, buildJs(data), 'utf8');
+  console.log(`فيديوهات: ${data.videos.length} (جديد ${addedV}, مشاهدة متحدّثة ${touchedV})`);
+  console.log(`شورتس: ${data.shorts.length} (جديد ${addedS}, مشاهدة متحدّثة ${touchedS})`);
+  console.log(plNote);
 }
 
 main().catch((err) => {

@@ -2,26 +2,42 @@
   'use strict';
 
   var VIDEOS = window.VIDEOS || [];
+  var SHORTS = window.SHORTS || [];
+  var PLAYLISTS = window.PLAYLISTS || [];
+  var EXTRA = window.EXTRA || {};
   var META = window.SITE_META || { cats: [] };
+
   var PAGE = 12;
+  var SPAGE = 18;
+  var CAP = 24;
 
-  var state = { cat: 'all', q: '', shown: PAGE };
+  var state = { cat: 'all', q: '', shown: PAGE, sShown: SPAGE, open: null };
 
-  var grid = document.getElementById('grid');
-  var filters = document.getElementById('filters');
-  var moreBtn = document.getElementById('more');
-  var empty = document.getElementById('empty');
-  var search = document.getElementById('q');
-  var statCount = document.getElementById('stat-count');
-  var year = document.getElementById('year');
+  var el = {
+    grid: document.getElementById('grid'),
+    filters: document.getElementById('filters'),
+    more: document.getElementById('more'),
+    shortsGrid: document.getElementById('shorts-grid'),
+    shortsMore: document.getElementById('shorts-more'),
+    plGrid: document.getElementById('pl-grid'),
+    plDetail: document.getElementById('pl-detail'),
+    results: document.getElementById('results'),
+    browseMain: document.getElementById('browse-main'),
+    search: document.getElementById('q'),
+    searchWrap: document.getElementById('search-wrap'),
+    searchClear: document.getElementById('q-clear'),
+    videosCount: document.getElementById('videos-count'),
+    shortsCount: document.getElementById('shorts-count'),
+    playlistsCount: document.getElementById('playlists-count'),
+    statCount: document.getElementById('stat-count'),
+    themeToggle: document.getElementById('theme-toggle'),
+    year: document.getElementById('year')
+  };
 
-  if (year) year.textContent = String(new Date().getFullYear());
-  if (statCount) statCount.textContent = String(VIDEOS.length);
-
-  /* ---------- helpers ---------- */
+  /* ---------------- helpers ---------------- */
   function norm(s) {
     return String(s || '')
-      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u064B-\u0652\u0670\u0640\u200f\u200e]/g, '')
       .replace(/[أإآٱ]/g, 'ا')
       .replace(/ى/g, 'ي')
       .replace(/ة/g, 'ه')
@@ -30,15 +46,18 @@
       .toLowerCase();
   }
 
-  function trimNum(n) {
-    return n.toFixed(1).replace(/\.0$/, '');
+  function trimNum(n) { return n.toFixed(1).replace(/\.0$/, ''); }
+
+  function fmtNum(n) {
+    if (!n) return '';
+    if (n >= 1000000) return trimNum(n / 1000000) + ' مليون';
+    if (n >= 1000) return trimNum(n / 1000) + ' ألف';
+    return String(n);
   }
 
   function fmtViews(n) {
-    if (!n) return '';
-    if (n >= 1000000) return trimNum(n / 1000000) + ' مليون مشاهدة';
-    if (n >= 1000) return trimNum(n / 1000) + ' ألف مشاهدة';
-    return n + ' مشاهدة';
+    var s = fmtNum(n);
+    return s ? s + ' مشاهدة' : '';
   }
 
   function catLabel(id) {
@@ -48,28 +67,321 @@
     return '';
   }
 
+  function byId(list) {
+    var m = {};
+    for (var i = 0; i < list.length; i++) m[list[i].id] = list[i];
+    return m;
+  }
+
+  var vidMap = byId(VIDEOS);
+
+  function videoInfo(id) {
+    if (vidMap[id]) return vidMap[id];
+    var e = EXTRA[id];
+    return e ? { id: id, t: e.t, d: e.d, v: 0, c: '' } : { id: id, t: '', d: '', v: 0, c: '' };
+  }
+
+  /* ---------------- theme ---------------- */
+  function theme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function syncToggle() {
+    var dark = theme() === 'dark';
+    if (el.themeToggle) {
+      el.themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      el.themeToggle.setAttribute('aria-label', dark ? 'تبديل الوضع النهاري' : 'تبديل الوضع الليلي');
+      el.themeToggle.title = dark ? 'الوضع النهاري' : 'الوضع الليلي';
+    }
+  }
+  if (el.themeToggle) {
+    el.themeToggle.addEventListener('click', function () {
+      var next = theme() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('mr-alva-theme', next); } catch (e) {}
+      syncToggle();
+    });
+  }
+  syncToggle();
+  if (el.year) el.year.textContent = String(new Date().getFullYear());
+  if (el.statCount) el.statCount.textContent = String(VIDEOS.length);
+  if (el.videosCount) el.videosCount.textContent = VIDEOS.length + ' فيديو';
+  if (el.shortsCount) el.shortsCount.textContent = SHORTS.length + ' شورت';
+  if (el.playlistsCount) el.playlistsCount.textContent = PLAYLISTS.length + ' قايمة';
+
+  /* ---------------- media cards ---------------- */
+  var PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>';
+
+  function thumbImg(id, dir) {
+    var img = document.createElement('img');
+    var local = 'assets/' + dir + '/' + id + '.webp';
+    var remote = dir === 'shorts'
+      ? 'https://i.ytimg.com/vi/' + id + '/frame0.jpg'
+      : 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+    img.src = local;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', function () {
+      if (img.src !== remote) { img.src = remote; return; }
+      img.remove();
+    });
+    return img;
+  }
+
+  function embedInto(host, id, title, ratioClass) {
+    var frame = document.createElement('div');
+    frame.className = 'frame';
+    var iframe = document.createElement('iframe');
+    iframe.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+    iframe.title = title || 'فيديو';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    frame.appendChild(iframe);
+    host.replaceWith(frame);
+    return frame;
+  }
+
+  function videoCard(v, compact) {
+    var a = document.createElement('a');
+    a.className = 'card';
+    a.id = 'video-' + v.id;
+    a.href = 'https://www.youtube.com/watch?v=' + v.id;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('aria-label', (v.t || 'فيديو') + ' — تشغيل على الموقع');
+
+    var thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    thumb.appendChild(thumbImg(v.id, 'thumbs'));
+
+    if (v.d) {
+      var dur = document.createElement('span');
+      dur.className = 'dur';
+      dur.textContent = v.d;
+      thumb.appendChild(dur);
+    }
+    if (v.l) {
+      var live = document.createElement('span');
+      live.className = 'live';
+      live.textContent = 'بث مباشر';
+      thumb.appendChild(live);
+    }
+    var play = document.createElement('span');
+    play.className = 'play';
+    play.innerHTML = '<i>' + PLAY_ICON + '</i>';
+    thumb.appendChild(play);
+    a.appendChild(thumb);
+
+    var body = document.createElement('div');
+    body.className = 'card-body';
+    var h = document.createElement('h3');
+    h.className = 'card-title';
+    h.textContent = v.t;
+    body.appendChild(h);
+
+    var meta = document.createElement('div');
+    meta.className = 'card-meta';
+    var bits = [];
+    if (v.v) bits.push(fmtViews(v.v));
+    if (v.c) bits.push(catLabel(v.c));
+    bits.forEach(function (txt, i) {
+      if (i) {
+        var d = document.createElement('span');
+        d.className = 'dot';
+        meta.appendChild(d);
+      }
+      var s = document.createElement('span');
+      s.textContent = txt;
+      meta.appendChild(s);
+    });
+    if (bits.length) body.appendChild(meta);
+    a.appendChild(body);
+
+    a.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      var wrap = document.createElement('article');
+      wrap.className = 'card';
+      wrap.id = 'video-' + v.id;
+      embedInto(wrap, v.id, v.t);
+      var b = document.createElement('div');
+      b.className = 'card-body';
+      var hh = document.createElement('h3');
+      hh.className = 'card-title';
+      hh.textContent = v.t;
+      b.appendChild(hh);
+      var link = document.createElement('a');
+      link.className = 'card-meta';
+      link.href = 'https://www.youtube.com/watch?v=' + v.id;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.style.textDecoration = 'none';
+      link.textContent = 'شوفه على يوتيوب ↗';
+      b.appendChild(link);
+      wrap.appendChild(b);
+      a.replaceWith(wrap);
+    });
+
+    return a;
+  }
+
+  function shortCard(s) {
+    var a = document.createElement('a');
+    a.className = 'short';
+    a.id = 'short-' + s.id;
+    a.href = 'https://www.youtube.com/shorts/' + s.id;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('aria-label', (s.t || 'شورت') + ' — تشغيل على الموقع');
+
+    var thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    thumb.appendChild(thumbImg(s.id, 'shorts'));
+    var play = document.createElement('span');
+    play.className = 'play';
+    play.innerHTML = '<i>' + PLAY_ICON + '</i>';
+    thumb.appendChild(play);
+    a.appendChild(thumb);
+
+    var t = document.createElement('p');
+    t.className = 'short-title';
+    t.textContent = s.t;
+    a.appendChild(t);
+
+    if (s.v) {
+      var vw = document.createElement('p');
+      vw.className = 'short-views';
+      vw.textContent = fmtViews(s.v);
+      a.appendChild(vw);
+    }
+
+    a.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      var frame = document.createElement('div');
+      frame.className = 'frame';
+      var iframe = document.createElement('iframe');
+      iframe.src = 'https://www.youtube-nocookie.com/embed/' + s.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+      iframe.title = s.t || 'شورت';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      frame.appendChild(iframe);
+      thumb.replaceWith(frame);
+      a.removeAttribute('href');
+      a.style.cursor = 'default';
+    });
+
+    return a;
+  }
+
+  function plCard(p) {
+    var a = document.createElement('a');
+    a.className = 'pl';
+    a.id = 'playlist-' + p.id;
+    a.href = '#playlist-' + p.id;
+    a.setAttribute('aria-label', p.t + ' — قايمة تشغيل');
+
+    var thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    thumb.appendChild(thumbImg(p.id, 'playlists'));
+
+    var stack = document.createElement('span');
+    stack.className = 'pl-stack';
+    stack.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6h11v2H4zm0 5h11v2H4zm0 5h7v2H4zm13-6.5v7l6-3.5z"/></svg> قايمة تشغيل';
+    thumb.appendChild(stack);
+
+    var cnt = document.createElement('span');
+    cnt.className = 'pl-count';
+    var count = p.vids && p.vids.length ? p.vids.length : (p.n || 0);
+    cnt.textContent = count + ' فيديو';
+    thumb.appendChild(cnt);
+    a.appendChild(thumb);
+
+    var body = document.createElement('div');
+    body.className = 'card-body';
+    var h = document.createElement('h3');
+    h.className = 'card-title';
+    h.style.webkitLineClamp = '2';
+    h.textContent = p.t;
+    body.appendChild(h);
+    a.appendChild(body);
+
+    a.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      openPlaylist(p.id, true);
+    });
+    return a;
+  }
+
+  /* ---------------- playlists ---------------- */
+  function openPlaylist(id, scroll) {
+    var p = null;
+    for (var i = 0; i < PLAYLISTS.length; i++) if (PLAYLISTS[i].id === id) p = PLAYLISTS[i];
+    if (!p || !el.plDetail) return;
+    state.open = id;
+
+    el.plDetail.innerHTML = '';
+    var box = document.createElement('div');
+    box.className = 'pl-detail';
+    box.id = 'playlist-detail-' + p.id;
+
+    var head = document.createElement('div');
+    head.className = 'pl-detail-head';
+    var left = document.createElement('div');
+    var h = document.createElement('h3');
+    h.textContent = p.t;
+    var sub = document.createElement('p');
+    sub.textContent = p.vids.length + ' فيديو في القايمة';
+    left.appendChild(h);
+    left.appendChild(sub);
+    head.appendChild(left);
+
+    var close = document.createElement('button');
+    close.className = 'btn btn-outline btn-sm';
+    close.type = 'button';
+    close.textContent = 'إغلاق';
+    close.addEventListener('click', function () {
+      el.plDetail.innerHTML = '';
+      state.open = null;
+      if (location.hash.indexOf('#playlist-') === 0) history.replaceState(null, '', '#playlists');
+      var target = document.getElementById('playlist-' + p.id);
+      if (target) target.focus();
+    });
+    head.appendChild(close);
+    box.appendChild(head);
+
+    var grid = document.createElement('div');
+    grid.className = 'grid';
+    p.vids.forEach(function (vid) {
+      grid.appendChild(videoCard(videoInfo(vid), true));
+    });
+    box.appendChild(grid);
+    el.plDetail.appendChild(box);
+
+    if (history.replaceState) history.replaceState(null, '', '#playlist-' + p.id);
+    if (scroll) {
+      setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+    }
+  }
+
+  /* ---------------- videos ---------------- */
   function counts() {
     var map = { all: VIDEOS.length };
-    VIDEOS.forEach(function (v) {
-      map[v.c] = (map[v.c] || 0) + 1;
-    });
+    VIDEOS.forEach(function (v) { map[v.c] = (map[v.c] || 0) + 1; });
     return map;
   }
 
-  function filtered() {
-    var q = norm(state.q);
+  function filteredVideos() {
     return VIDEOS.filter(function (v) {
-      if (state.cat !== 'all' && v.c !== state.cat) return false;
-      if (q && norm(v.t).indexOf(q) === -1) return false;
-      return true;
+      return state.cat === 'all' || v.c === state.cat;
     });
   }
 
-  /* ---------- filters ---------- */
   function buildFilters() {
     var c = counts();
     var items = [{ id: 'all', label: 'الكل' }].concat(META.cats);
-    filters.innerHTML = '';
+    el.filters.innerHTML = '';
     items.forEach(function (item) {
       var n = c[item.id] || 0;
       if (item.id !== 'all' && !n) return;
@@ -86,166 +398,126 @@
       b.addEventListener('click', function () {
         state.cat = item.id;
         state.shown = PAGE;
-        Array.prototype.forEach.call(filters.children, function (el) {
-          el.setAttribute('aria-pressed', el.dataset.cat === state.cat ? 'true' : 'false');
+        Array.prototype.forEach.call(el.filters.children, function (node) {
+          node.setAttribute('aria-pressed', node.dataset.cat === state.cat ? 'true' : 'false');
         });
-        render(true);
+        renderVideos(true);
       });
-      filters.appendChild(b);
+      el.filters.appendChild(b);
     });
   }
 
-  /* ---------- cards ---------- */
-  var PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>';
-
-  function card(v) {
-    var a = document.createElement('a');
-    a.className = 'card';
-    a.href = 'https://www.youtube.com/watch?v=' + v.id;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.dataset.id = v.id;
-    a.setAttribute('aria-label', v.t + ' — تشغيل على الموقع');
-
-    var thumb = document.createElement('div');
-    thumb.className = 'thumb';
-
-    var img = document.createElement('img');
-    var local = 'assets/thumbs/' + v.id + '.webp';
-    var remote = 'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg';
-    img.src = v.r ? remote : local;
-    img.alt = '';
-    img.width = 480;
-    img.height = 270;
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.addEventListener('error', function () {
-      if (img.src !== remote) img.src = remote;
-    });
-    thumb.appendChild(img);
-
-    if (v.d) {
-      var dur = document.createElement('span');
-      dur.className = 'dur';
-      dur.textContent = v.d;
-      thumb.appendChild(dur);
-    }
-    if (v.l) {
-      var live = document.createElement('span');
-      live.className = 'live';
-      live.textContent = 'بث مباشر';
-      thumb.appendChild(live);
-    }
-
-    var play = document.createElement('span');
-    play.className = 'play';
-    play.innerHTML = '<i>' + PLAY_ICON + '</i>';
-    thumb.appendChild(play);
-    a.appendChild(thumb);
-
-    var body = document.createElement('div');
-    body.className = 'card-body';
-
-    var h = document.createElement('h3');
-    h.className = 'card-title';
-    h.textContent = v.t;
-    body.appendChild(h);
-
-    var meta = document.createElement('div');
-    meta.className = 'card-meta';
-    var bits = [];
-    if (v.v) bits.push(fmtViews(v.v));
-    bits.push(catLabel(v.c));
-    bits.forEach(function (txt, i) {
-      if (i) {
-        var d = document.createElement('span');
-        d.className = 'dot';
-        meta.appendChild(d);
-      }
-      var s = document.createElement('span');
-      s.textContent = txt;
-      meta.appendChild(s);
-    });
-    body.appendChild(meta);
-    a.appendChild(body);
-
-    a.addEventListener('click', function (e) {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-      e.preventDefault();
-      embed(a, v);
-    });
-
-    return a;
-  }
-
-  function embed(a, v) {
-    var wrap = document.createElement('article');
-    wrap.className = 'card is-playing';
-
-    var frame = document.createElement('div');
-    frame.className = 'frame';
-    var iframe = document.createElement('iframe');
-    iframe.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
-    iframe.title = v.t;
-    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    iframe.allowFullscreen = true;
-    iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-    frame.appendChild(iframe);
-    wrap.appendChild(frame);
-
-    var body = document.createElement('div');
-    body.className = 'card-body';
-    var h = document.createElement('h3');
-    h.className = 'card-title';
-    h.textContent = v.t;
-    body.appendChild(h);
-    var link = document.createElement('a');
-    link.className = 'card-meta';
-    link.href = 'https://www.youtube.com/watch?v=' + v.id;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.style.textDecoration = 'none';
-    link.textContent = 'شوفه على يوتيوب ↗';
-    body.appendChild(link);
-    wrap.appendChild(body);
-
-    a.replaceWith(wrap);
-  }
-
-  /* ---------- render ---------- */
-  function render(reset) {
-    var list = filtered();
-    if (reset) grid.innerHTML = '';
-
-    var start = reset ? 0 : grid.children.length;
+  function renderVideos(reset) {
+    var list = filteredVideos();
+    if (reset) el.grid.innerHTML = '';
+    var start = reset ? 0 : el.grid.children.length;
     var end = Math.min(state.shown, list.length);
     var frag = document.createDocumentFragment();
-    for (var i = start; i < end; i++) {
-      frag.appendChild(card(list[i]));
-    }
-    grid.appendChild(frag);
-
-    empty.hidden = list.length !== 0;
-    moreBtn.hidden = list.length <= state.shown;
-    moreBtn.textContent = 'شوف المزيد (' + Math.max(0, list.length - state.shown) + ')';
+    for (var i = start; i < end; i++) frag.appendChild(videoCard(list[i]));
+    el.grid.appendChild(frag);
+    el.more.hidden = list.length <= state.shown;
+    el.more.textContent = 'شوف المزيد (' + Math.max(0, list.length - state.shown) + ')';
   }
 
-  moreBtn.addEventListener('click', function () {
-    state.shown += PAGE;
-    render(false);
-  });
+  el.more.addEventListener('click', function () { state.shown += PAGE; renderVideos(false); });
+
+  /* ---------------- shorts ---------------- */
+  function renderShorts(reset) {
+    if (reset) el.shortsGrid.innerHTML = '';
+    var start = reset ? 0 : el.shortsGrid.children.length;
+    var end = Math.min(state.sShown, SHORTS.length);
+    var frag = document.createDocumentFragment();
+    for (var i = start; i < end; i++) frag.appendChild(shortCard(SHORTS[i]));
+    el.shortsGrid.appendChild(frag);
+    el.shortsMore.hidden = SHORTS.length <= state.sShown;
+    el.shortsMore.textContent = 'شوف المزيد (' + Math.max(0, SHORTS.length - state.sShown) + ')';
+  }
+
+  el.shortsMore.addEventListener('click', function () { state.sShown += SPAGE; renderShorts(false); });
+
+  /* ---------------- search ---------------- */
+  function group(titleText, items, render) {
+    var g = document.createElement('section');
+    g.className = 'results-group';
+    var h = document.createElement('h3');
+    h.textContent = titleText;
+    var b = document.createElement('b');
+    b.textContent = String(items.length);
+    h.appendChild(b);
+    g.appendChild(h);
+    var wrap = document.createElement('div');
+    wrap.className = render.wrapClass;
+    var shown = items.slice(0, CAP);
+    shown.forEach(function (it) { wrap.appendChild(render.fn(it)); });
+    g.appendChild(wrap);
+    if (items.length > shown.length) {
+      var more = document.createElement('p');
+      more.className = 'results-more';
+      more.textContent = 'وفي ' + (items.length - shown.length) + ' نتيجة كمان — ضيّق البحث شوية.';
+      g.appendChild(more);
+    }
+    return g;
+  }
+
+  function renderResults(q) {
+    var nq = norm(q);
+    var mv = VIDEOS.filter(function (v) { return norm(v.t).indexOf(nq) !== -1; });
+    var ms = SHORTS.filter(function (s) { return norm(s.t).indexOf(nq) !== -1; });
+    var mp = PLAYLISTS.filter(function (p) { return norm(p.t).indexOf(nq) !== -1; });
+
+    el.results.innerHTML = '';
+    var head = document.createElement('div');
+    head.className = 'results-head';
+    var h = document.createElement('h2');
+    h.textContent = 'نتايج البحث';
+    var sp = document.createElement('span');
+    sp.textContent = '«' + q + '» — ' + (mv.length + ms.length + mp.length) + ' نتيجة';
+    head.appendChild(h);
+    head.appendChild(sp);
+    el.results.appendChild(head);
+
+    if (mv.length) el.results.appendChild(group('فيديوهات', mv, { wrapClass: 'grid', fn: function (v) { return videoCard(v); } }));
+    if (ms.length) el.results.appendChild(group('شورتس', ms, { wrapClass: 'shorts-grid', fn: shortCard }));
+    if (mp.length) el.results.appendChild(group('قوايم تشغيل', mp, { wrapClass: 'pl-grid', fn: plCard }));
+
+    if (!mv.length && !ms.length && !mp.length) {
+      var empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'مفيش نتايج مطابقة. جرّب كلمة تانية.';
+      el.results.appendChild(empty);
+    }
+  }
+
+  function applySearch() {
+    var q = el.search.value.trim();
+    var on = q.length > 0;
+    el.searchWrap.classList.toggle('has-value', on);
+    el.browseMain.hidden = on;
+    el.results.hidden = !on;
+    if (on) renderResults(q);
+  }
 
   var t;
-  search.addEventListener('input', function () {
+  el.search.addEventListener('input', function () {
     clearTimeout(t);
-    var val = search.value;
-    t = setTimeout(function () {
-      state.q = val;
-      state.shown = PAGE;
-      render(true);
-    }, 140);
+    t = setTimeout(applySearch, 140);
+  });
+  el.searchClear.addEventListener('click', function () {
+    el.search.value = '';
+    applySearch();
+    el.search.focus();
   });
 
+  /* ---------------- init ---------------- */
   buildFilters();
-  render(true);
+  renderVideos(true);
+  renderShorts(true);
+  PLAYLISTS.forEach(function (p) { el.plGrid.appendChild(plCard(p)); });
+
+  if (location.hash.indexOf('#playlist-') === 0) {
+    var pid = location.hash.replace('#playlist-', '');
+    if (document.getElementById('playlist-' + pid)) {
+      setTimeout(function () { openPlaylist(pid, true); }, 60);
+    }
+  }
 })();
