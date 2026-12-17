@@ -543,6 +543,24 @@
   el.plMore.addEventListener('click', function () { state.pShown = PLSORTED.length; renderPlaylists(false); });
 
   /* ---------------- quotes ---------------- */
+
+  /* صور المستثمرين: ملفات محلية صغيرة من ويكيميديا كومنز (شوف credits.html)،
+     واللي مفيش له صورة مرخصة بياخد دايرة بالحروف الأولى. */
+  var PEOPLE = {
+    'Benjamin Graham': { img: 'graham', ini: 'BG' },
+    'Warren Buffett': { img: 'buffett', ini: 'WB' },
+    'Charlie Munger': { img: 'munger', ini: 'CM' },
+    'Peter Lynch': { ini: 'PL' },
+    'John C. Bogle': { ini: 'JB' },
+    'John Templeton': { ini: 'JT' },
+    'Howard Marks': { img: 'marks', ini: 'HM' },
+    'Seth Klarman': { img: 'klarman', ini: 'SK' },
+    'Ray Dalio': { img: 'dalio', ini: 'RD' },
+    'John Maynard Keynes': { img: 'keynes', ini: 'JK' },
+    'J. K. Galbraith': { img: 'galbraith', ini: 'JG' },
+    'Mohnish Pabrai': { img: 'pabrai', ini: 'MP' }
+  };
+
   var QUOTES = [
     {"t": "في المدى القصير السوق آلة تصويت، وفي المدى الطويل آلة وزن.", "a": "بنجامين جراهام", "e": "Benjamin Graham"},
     {"t": "السعر هو اللي بتدفعه، والقيمة هي اللي بتاخدها.", "a": "وارن بافيت", "e": "Warren Buffett"},
@@ -591,14 +609,35 @@
       var p = document.createElement('p');
       p.textContent = '\u00ab' + q.t + '\u00bb';
       var f = document.createElement('footer');
+      var person = PEOPLE[q.e] || {};
+      var av = document.createElement('span');
+      av.className = 'avatar';
+      if (person.img) {
+        var im = document.createElement('img');
+        im.src = 'assets/img/people/' + person.img + '.webp';
+        im.alt = '';
+        im.width = 40;
+        im.height = 40;
+        im.loading = 'lazy';
+        im.decoding = 'async';
+        av.appendChild(im);
+      } else {
+        av.className = 'avatar avatar-ini';
+        av.textContent = person.ini || '';
+        av.setAttribute('aria-hidden', 'true');
+      }
+      var names = document.createElement('span');
+      names.className = 'by-names';
       var ar = document.createElement('span');
       ar.className = 'by-ar';
       ar.textContent = q.a;
       var en = document.createElement('span');
       en.className = 'by-en';
       en.textContent = q.e;
-      f.appendChild(ar);
-      f.appendChild(en);
+      names.appendChild(ar);
+      names.appendChild(en);
+      f.appendChild(av);
+      f.appendChild(names);
       card.appendChild(p);
       card.appendChild(f);
       el.quotesGrid.appendChild(card);
