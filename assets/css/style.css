@@ -194,13 +194,14 @@ a { color: inherit; }
 .stats dd { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
 .stats dt { font-size: 12.5px; color: var(--muted); order: 2; }
 
+.hero-visual { display: flex; flex-direction: column; align-items: center; gap: 20px; }
 .hero-logo {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
-  background: var(--plate); border: 1px solid var(--line); border-radius: 26px;
-  padding: 42px 34px; box-shadow: var(--shadow);
+  position: relative; display: block; width: 100%;
+  background: var(--plate); border: 1px solid var(--line); border-radius: 24px;
+  padding: 18px; box-shadow: var(--shadow);
 }
 [data-theme="dark"] .hero-logo { border-color: #DCD8CE; }
-.hero-logo img { position: relative; width: 100%; max-width: 300px; display: block; }
+.hero-logo img { position: relative; width: 100%; max-width: 100%; height: auto; display: block; }
 
 /* ---------- sections ---------- */
 .section { padding-block: 44px 20px; }
@@ -369,8 +370,9 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .hero { padding-block: 44px 40px; }
   .hero-inner { grid-template-columns: 1fr; gap: 34px; }
-  .hero-logo { order: -1; padding: 30px 24px; border-radius: 22px; }
-  .hero-logo img { max-width: 220px; }
+  .hero-visual { order: -1; }
+  .hero-logo { padding: 14px; border-radius: 20px; }
+  .hero-logo img { max-width: 100%; }
   .lede, .sub { max-width: none; }
   .about-inner { grid-template-columns: 1fr; gap: 36px; }
   .section-head { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -406,11 +408,11 @@ a { color: inherit; }
 .hero-social a {
   display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; border-radius: 13px;
-  border: 1px solid #D3CEC2; background: #FFFFFF; color: #0C1116;
+  border: 1px solid var(--line-strong); background: var(--card); color: var(--ink);
   transition: background .16s, color .16s, border-color .16s, transform .16s;
 }
 .hero-social a:hover, .hero-social a:focus-visible {
-  background: #0C1116; color: #FFFFFF; border-color: #0C1116; transform: translateY(-1px);
+  background: var(--ink); color: var(--paper); border-color: var(--ink); transform: translateY(-1px);
 }
 .hero-social svg { width: 21px; height: 21px; display: block; }
 
@@ -420,3 +422,36 @@ a { color: inherit; }
 .btn-red:focus-visible { outline: 2px solid #C62828; outline-offset: 2px; }
 [data-theme="dark"] .btn-red { background: #D32F2F; border-color: #D32F2F; color: #FFFFFF; }
 [data-theme="dark"] .btn-red:hover { background: #B71C1C; border-color: #B71C1C; }
+
+/* ---------- scrollbar ---------- */
+html { scrollbar-width: auto; scrollbar-color: #8C8677 #EFECE4; }
+html[data-theme="dark"] { scrollbar-color: #55606F #10151C; }
+::-webkit-scrollbar { width: 15px; height: 15px; }
+::-webkit-scrollbar-track { background: #EFECE4; }
+::-webkit-scrollbar-thumb {
+  background: #8C8677; border-radius: 10px; border: 3px solid #EFECE4; min-height: 48px;
+}
+::-webkit-scrollbar-thumb:hover { background: #6D7783; }
+::-webkit-scrollbar-thumb:active { background: #39424D; }
+html[data-theme="dark"] ::-webkit-scrollbar-track { background: #10151C; }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #55606F; border-color: #10151C; }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #6F7C8D; }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:active { background: #98A5B5; }
+
+/* ---------- daily quotes ---------- */
+.quotes { padding-block: 64px 24px; }
+.quotes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.quote {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 24px 22px;
+}
+.quote p { margin: 0; font-size: 16px; line-height: 1.9; color: var(--ink); }
+.quote footer { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border-block-start: 1px solid var(--line); padding-block-start: 12px; }
+.quote .by-ar { font-size: 14px; font-weight: 600; color: var(--ink); }
+.quote .by-en { font-size: 12.5px; color: var(--muted); direction: ltr; text-align: start; }
+.quotes-note { margin: 18px 0 0; color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) {
+  .quotes-grid { grid-template-columns: 1fr; gap: 14px; }
+  .quotes { padding-block: 48px 16px; }
+}

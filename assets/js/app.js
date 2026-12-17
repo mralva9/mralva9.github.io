@@ -22,6 +22,8 @@
     shortsMore: document.getElementById('shorts-more'),
     plGrid: document.getElementById('pl-grid'),
     plMore: document.getElementById('pl-more'),
+    quotesGrid: document.getElementById('quotes-grid'),
+    quotesDate: document.getElementById('quotes-date'),
     plDetail: document.getElementById('pl-detail'),
     results: document.getElementById('results'),
     browseMain: document.getElementById('browse-main'),
@@ -540,11 +542,80 @@
 
   el.plMore.addEventListener('click', function () { state.pShown = PLSORTED.length; renderPlaylists(false); });
 
+  /* ---------------- quotes ---------------- */
+  var QUOTES = [
+    {"t": "في المدى القصير السوق آلة تصويت، وفي المدى الطويل آلة وزن.", "a": "بنجامين جراهام", "e": "Benjamin Graham"},
+    {"t": "السعر هو اللي بتدفعه، والقيمة هي اللي بتاخدها.", "a": "وارن بافيت", "e": "Warren Buffett"},
+    {"t": "الفلوس الكبيرة مش في الشراء ولا في البيع، الفلوس الكبيرة في الانتظار.", "a": "تشارلي مونجر", "e": "Charlie Munger"},
+    {"t": "اعرف إنت مالك إيه، واعرف ليه إنت مالكه.", "a": "بيتر لينش", "e": "Peter Lynch"},
+    {"t": "ما تدورش على الإبرة في الكومة؛ اشتري الكومة كلها.", "a": "جون بوجل", "e": "John C. Bogle"},
+    {"t": "أخطر أربع كلمات في الاستثمار: المرة دي مختلفة.", "a": "جون تمبلتون", "e": "John Templeton"},
+    {"t": "ما تقدرش تتوقع، لكن تقدر تستعد.", "a": "هوارد ماركس", "e": "Howard Marks"},
+    {"t": "استثمار القيمة في جوهره زواج بين نزعة تمشي عكس التيار وآلة حاسبة.", "a": "سيث كلارمان", "e": "Seth Klarman"},
+    {"t": "الألم + التأمل = التقدم.", "a": "راي داليو", "e": "Ray Dalio"},
+    {"t": "الاستثمار الناجح هو إنك تتوقع توقعات الناس التانيين.", "a": "جون مينارد كينز", "e": "John Maynard Keynes"},
+    {"t": "فيه نوعين من المتنبئين: ناس ما بتعرفش، وناس ما بتعرفش إنها ما بتعرفش.", "a": "جون كينيث جالبريث", "e": "J. K. Galbraith"},
+    {"t": "لو كسبت أكسب، ولو خسرت ما أخسرش كتير.", "a": "مونيش بابري", "e": "Mohnish Pabrai"},
+    {"t": "لو حطينا سر الاستثمار السليم في تلات كلمات، هنقول: هامش الأمان.", "a": "بنجامين جراهام", "e": "Benjamin Graham"},
+    {"t": "القاعدة رقم واحد: ما تخسرش فلوس. القاعدة رقم اتنين: ما تنساش القاعدة رقم واحد.", "a": "وارن بافيت", "e": "Warren Buffett"},
+    {"t": "حاجة عجيبة قد إيه بنكسب ميزة على المدى الطويل بمجرد إننا نحاول نكون مش أغبياء بانتظام، بدل ما نحاول نكون أذكياء جدًا.", "a": "تشارلي مونجر", "e": "Charlie Munger"},
+    {"t": "كل الناس عندها العقل اللي يكفيها تكسب من الأسهم، بس مش كلهم عندهم المعدة.", "a": "بيتر لينش", "e": "Peter Lynch"},
+    {"t": "الوقت صاحبك، والاندفاع عدوّك.", "a": "جون بوجل", "e": "John C. Bogle"},
+    {"t": "الأسواق الصاعدة بتتولد في التشاؤم، وتكبر في الشك، وتنضج في التفاؤل، وتموت في النشوة.", "a": "جون تمبلتون", "e": "John Templeton"},
+    {"t": "إنك تكون سابق وقتك بكتير زي إنك تكون غلط.", "a": "هوارد ماركس", "e": "Howard Marks"},
+    {"t": "هامش الأمان معناه تشتري بسعر أقل بكتير من القيمة الحقيقية، عشان تستوعب غلطك وسوء حظك وتقلب السوق.", "a": "سيث كلارمان", "e": "Seth Klarman"},
+    {"t": "اللي بيعيش على كرة الكريستال هيتغذى على الزجاج المكسور.", "a": "راي داليو", "e": "Ray Dalio"},
+    {"t": "المستثمر الذكي واقعي: بيبيع للمتفائلين وبيشتري من المتشائمين.", "a": "بنجامين جراهام", "e": "Benjamin Graham"},
+    {"t": "مدة الاحتفاظ المفضلة عندنا هي: للأبد.", "a": "وارن بافيت", "e": "Warren Buffett"},
+    {"t": "إنك تعرف اللي إنت مش عارفه أنفع من إنك تكون عبقري.", "a": "تشارلي مونجر", "e": "Charlie Munger"},
+    {"t": "معجزة تراكم العوائد بتغلبها طغيان تراكم التكاليف.", "a": "جون بوجل", "e": "John C. Bogle"},
+    {"t": "أكبر مشكلة عند المستثمر — وأخطر عدو ليه — غالبًا هو نفسه.", "a": "بنجامين جراهام", "e": "Benjamin Graham"},
+    {"t": "عشرين سنة عشان تبني سمعة، وخمس دقايق عشان تكسرها.", "a": "وارن بافيت", "e": "Warren Buffett"},
+    {"t": "حاول كل يوم تبقى أحكم شوية مما كنت أول ما صحيت.", "a": "تشارلي مونجر", "e": "Charlie Munger"},
+    {"t": "العمليات اللي هدفها الربح لازم تتبني على الحساب، مش على التفاؤل.", "a": "بنجامين جراهام", "e": "Benjamin Graham"},
+    {"t": "أهم حاجة في المستثمر طبعه، مش ذكاؤه.", "a": "وارن بافيت", "e": "Warren Buffett"},
+    {"t": "شركة عظيمة بسعر عادل أحسن من شركة عادية بسعر عظيم.", "a": "تشارلي مونجر", "e": "Charlie Munger"},
+    {"t": "في واحد قاعد في الضل النهارده، لأن واحد تاني زرع شجرة من زمان.", "a": "وارن بافيت", "e": "Warren Buffett"}
+  ];
+
+  function renderQuotes() {
+    if (!el.quotesGrid) return;
+    var now = new Date();
+    var day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    var start = (day * 3) % QUOTES.length;
+    el.quotesGrid.innerHTML = '';
+    for (var i = 0; i < 3; i++) {
+      var q = QUOTES[(start + i) % QUOTES.length];
+      var card = document.createElement('article');
+      card.className = 'quote';
+      var p = document.createElement('p');
+      p.textContent = '\u00ab' + q.t + '\u00bb';
+      var f = document.createElement('footer');
+      var ar = document.createElement('span');
+      ar.className = 'by-ar';
+      ar.textContent = q.a;
+      var en = document.createElement('span');
+      en.className = 'by-en';
+      en.textContent = q.e;
+      f.appendChild(ar);
+      f.appendChild(en);
+      card.appendChild(p);
+      card.appendChild(f);
+      el.quotesGrid.appendChild(card);
+    }
+    if (el.quotesDate) {
+      try {
+        el.quotesDate.textContent = now.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+      } catch (e) {}
+    }
+  }
+
   /* ---------------- init ---------------- */
   buildFilters();
   renderVideos(true);
   renderShorts(true);
   renderPlaylists(true);
+  renderQuotes();
 
   if (location.hash.indexOf('#playlist-') === 0) {
     var pid = location.hash.replace('#playlist-', '');
