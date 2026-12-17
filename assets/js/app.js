@@ -7,11 +7,12 @@
   var EXTRA = window.EXTRA || {};
   var META = window.SITE_META || { cats: [] };
 
-  var PAGE = 12;
-  var SPAGE = 18;
+  var PAGE = 3;
+  var SPAGE = 4;
+  var PPL = 3;
   var CAP = 24;
 
-  var state = { cat: 'all', q: '', shown: PAGE, sShown: SPAGE, open: null };
+  var state = { cat: 'all', q: '', shown: PAGE, sShown: SPAGE, pShown: PPL, open: null };
 
   var el = {
     grid: document.getElementById('grid'),
@@ -20,6 +21,7 @@
     shortsGrid: document.getElementById('shorts-grid'),
     shortsMore: document.getElementById('shorts-more'),
     plGrid: document.getElementById('pl-grid'),
+    plMore: document.getElementById('pl-more'),
     plDetail: document.getElementById('pl-detail'),
     results: document.getElementById('results'),
     browseMain: document.getElementById('browse-main'),
@@ -419,7 +421,7 @@
     el.more.textContent = 'شوف المزيد (' + Math.max(0, list.length - state.shown) + ')';
   }
 
-  el.more.addEventListener('click', function () { state.shown += PAGE; renderVideos(false); });
+  el.more.addEventListener('click', function () { state.shown = filteredVideos().length; renderVideos(false); });
 
   /* ---------------- shorts ---------------- */
   function renderShorts(reset) {
@@ -433,7 +435,7 @@
     el.shortsMore.textContent = 'شوف المزيد (' + Math.max(0, SHORTS.length - state.sShown) + ')';
   }
 
-  el.shortsMore.addEventListener('click', function () { state.sShown += SPAGE; renderShorts(false); });
+  el.shortsMore.addEventListener('click', function () { state.sShown = SHORTS.length; renderShorts(false); });
 
   /* ---------------- search ---------------- */
   function group(titleText, items, render) {
@@ -508,11 +510,41 @@
     el.search.focus();
   });
 
+  /* ---------------- playlists ---------------- */
+  var PLSORTED = (function () {
+    var seen = {};
+    VIDEOS.forEach(function (v) { seen[v.id] = v.v || 0; });
+    return PLAYLISTS.slice().sort(function (a, b) {
+      var an = (a.vids && a.vids.length) || a.n || 0;
+      var bn = (b.vids && b.vids.length) || b.n || 0;
+      if (bn !== an) return bn - an;
+      function views(p) {
+        var t = 0;
+        (p.vids || []).forEach(function (id) { t += seen[id] || 0; });
+        return t;
+      }
+      return views(b) - views(a);
+    });
+  })();
+
+  function renderPlaylists(reset) {
+    if (reset) el.plGrid.innerHTML = '';
+    var end = Math.min(state.pShown, PLSORTED.length);
+    var start = reset ? 0 : el.plGrid.children.length;
+    var frag = document.createDocumentFragment();
+    for (var i = start; i < end; i++) frag.appendChild(plCard(PLSORTED[i]));
+    el.plGrid.appendChild(frag);
+    el.plMore.hidden = PLSORTED.length <= state.pShown;
+    el.plMore.textContent = 'شوف المزيد (' + Math.max(0, PLSORTED.length - state.pShown) + ')';
+  }
+
+  el.plMore.addEventListener('click', function () { state.pShown = PLSORTED.length; renderPlaylists(false); });
+
   /* ---------------- init ---------------- */
   buildFilters();
   renderVideos(true);
   renderShorts(true);
-  PLAYLISTS.forEach(function (p) { el.plGrid.appendChild(plCard(p)); });
+  renderPlaylists(true);
 
   if (location.hash.indexOf('#playlist-') === 0) {
     var pid = location.hash.replace('#playlist-', '');
