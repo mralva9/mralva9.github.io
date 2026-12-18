@@ -732,3 +732,6 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:active { background: #98A5B5; 
   .path-actions .btn { width: 100%; }
   .path-done .path-actions { flex-direction: column; }
 }
+
+/* hidden attribute must win over .btn's display */
+.btn[hidden], .path-actions .btn[hidden] { display: none; }
