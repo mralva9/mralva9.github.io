@@ -50,7 +50,10 @@ async function main() {
   let cache = {};
   try { cache = JSON.parse(await readFile(CACHE_FILE, 'utf8')); } catch (e) { cache = {}; }
 
-  const videos = data.videos || [];
+  const main = (data.videos || []).map((v) => ({ v: v, ch: 'main' }));
+  const an = ((data.analysis && data.analysis.videos) || []).map((v) => ({ v: v, ch: 'alva9' }));
+  const all = main.concat(an);
+  const videos = all.map((x) => x.v);
   let fetched = 0;
   let failed = 0;
   for (const v of videos) {
@@ -65,11 +68,12 @@ async function main() {
   }
 
   const items = {};
-  for (const v of videos) {
+  for (const entry of all) {
+    const v = entry.v;
     const raw = cache[v.id] || '';
     const d = norm(raw).slice(0, 460);
     const g = hashtags(raw);
-    if (d || g) items[v.id] = { d: d, g: g };
+    if (d || g) items[v.id] = { d: d, g: g, ch: entry.ch };
   }
 
   // نظّف الكاش من فيديوهات اتشالت

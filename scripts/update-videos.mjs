@@ -9,6 +9,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const CHANNEL_ID = 'UCA57sC0WGlhx-Em3Yi9o1Gw';
+/* قناة تحليل الأسهم (قناة تانية لنفس صاحب الموقع) */
+const ANALYSIS_CHANNEL_ID = 'UCqjwVjZJnweyIO3bqMm0JVw';
+const ANALYSIS_HANDLE = '@Alva_9';
 const HANDLE = '@mr_alva';
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
 const DATA_FILE = path.join(ROOT, 'data.json');
@@ -98,6 +101,20 @@ function parseFeed(xml) {
   return out;
 }
 
+/* المدة بتتقرأ من صفحة فيديوهات القناة نفسها: شارة المدة جنب كل فيديو */
+async function fetchDurations(ids) {
+  const html = await get(`https://www.youtube.com/${ANALYSIS_HANDLE}/videos?hl=ar&gl=EG`);
+  const out = {};
+  for (const id of ids) {
+    const at = html.indexOf(id);
+    if (at < 0) continue;
+    const seg = html.slice(at, at + 6000);
+    const m = seg.match(/"text":"(\d{1,2}:\d{2}(?::\d{2})?)"/);
+    if (m) out[id] = m[1];
+  }
+  return out;
+}
+
 function parsePlaylists(html) {
   const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
   if (!m) return [];
@@ -158,6 +175,13 @@ function buildJs(data) {
   arr('SHORTS', data.shorts);
   arr('PLAYLISTS', data.playlists);
   lines.push('window.EXTRA = ' + JSON.stringify(data.extra) + ';');
+  const an = data.analysis || { channel: 'الألفا | Alva', handle: ANALYSIS_HANDLE, channelId: ANALYSIS_CHANNEL_ID, videos: [] };
+  lines.push('window.ANALYSIS = ' + JSON.stringify({
+    channel: an.channel || 'الألفا | Alva',
+    handle: an.handle || ANALYSIS_HANDLE,
+    channelId: an.channelId || ANALYSIS_CHANNEL_ID,
+    videos: (an.videos || []).slice(0, 15),
+  }) + ';');
   return lines.join('\n') + '\n';
 }
 
@@ -245,12 +269,58 @@ async function main() {
     plNote = 'تعذر قراءة صفحة القوايم، سيبت القديم: ' + e.message;
   }
 
+  // ---- قناة تحليل الأسهم: أحدث الفيديوهات + المدة
+  let anNote = 'بدون تغيير';
+  try {
+    const feedA = parseFeed(await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${ANALYSIS_CHANNEL_ID}`));
+    const allA = feedA.videos.concat(feedA.shorts);
+    if (!allA.length) throw new Error('الخلاصة فاضية');
+    const prevA = (data.analysis && data.analysis.videos) || [];
+    const prevMap = new Map(prevA.map((v) => [v.id, v]));
+    const merged = [];
+    for (const f of allA) {
+      const ex = prevMap.get(f.id);
+      if (ex) {
+        if (f.views) ex.v = f.views;
+        if (f.date && !ex.dt) ex.dt = f.date;
+        merged.push(ex);
+      } else {
+        merged.push({ id: f.id, t: f.title, d: '', dt: f.date, v: f.views });
+      }
+    }
+    for (const v of prevA) if (!merged.some((x) => x.id === v.id)) merged.push(v);
+    merged.sort((a, b) => String(b.dt || '').localeCompare(String(a.dt || '')));
+    const capped = merged.slice(0, 15);
+    let gotDur = 0;
+    const missing = capped.filter((v) => !v.d).map((v) => v.id);
+    if (missing.length) {
+      try {
+        const dmap = await fetchDurations(missing);
+        for (const v of capped) {
+          if (!v.d && dmap[v.id]) { v.d = dmap[v.id]; gotDur++; }
+        }
+      } catch (e) {
+        /* المدة هتتحاول تاني المرة الجاية */
+      }
+    }
+    data.analysis = {
+      channel: 'الألفا | Alva',
+      handle: ANALYSIS_HANDLE,
+      channelId: ANALYSIS_CHANNEL_ID,
+      videos: capped,
+    };
+    anNote = `تحليل الأسهم: ${capped.length} فيديو، مدة جديدة ${gotDur}`;
+  } catch (e) {
+    anNote = 'تعذر تحديث قناة تحليل الأسهم، سيبت القديم: ' + e.message;
+  }
+
   data.meta = { ...data.meta, joined: '2025' };
   await writeFile(DATA_FILE, JSON.stringify(data, null, 1) + '\n', 'utf8');
   await writeFile(JS_FILE, buildJs(data), 'utf8');
   console.log(`فيديوهات: ${data.videos.length} (جديد ${addedV}, مشاهدة متحدّثة ${touchedV})`);
   console.log(`شورتس: ${data.shorts.length} (جديد ${addedS}, مشاهدة متحدّثة ${touchedS})`);
   console.log(plNote);
+  console.log(anNote);
 }
 
 main().catch((err) => {

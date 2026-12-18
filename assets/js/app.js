@@ -1317,6 +1317,171 @@
   });
   plansRender();
 
+  /* ---------------- تحليل الأسهم ---------------- */
+  var ANALYSIS = (window.ANALYSIS && window.ANALYSIS.videos) || [];
+  var analysisLastFocus = null;
+
+  function analysisDate(dt) {
+    if (!dt) return '';
+    var parts = String(dt).split('-');
+    if (parts.length !== 3) return '';
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    if (isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (e) {
+      return dt;
+    }
+  }
+
+  function analysisThumb(id) {
+    return 'https://i.ytimg.com/vi/' + id + '/hq720.jpg';
+  }
+
+  function analysisClear() {
+    var player = document.getElementById('analysis-player');
+    if (player) { player.textContent = ''; player.hidden = true; }
+    Array.prototype.forEach.call(document.querySelectorAll('#analysis-grid .analysis-card'), function (el) {
+      el.className = el.className.replace(/\s*is-current/g, '');
+    });
+  }
+
+  function analysisPlay(item, card) {
+    var player = document.getElementById('analysis-player');
+    if (!player) return;
+    player.textContent = '';
+    var ifr = document.createElement('iframe');
+    ifr.src = 'https://www.youtube-nocookie.com/embed/' + item.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+    ifr.title = item.t;
+    ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    ifr.allowFullscreen = true;
+    ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    player.appendChild(ifr);
+    player.hidden = false;
+    Array.prototype.forEach.call(document.querySelectorAll('#analysis-grid .analysis-card'), function (el) {
+      el.className = el.className.replace(/\s*is-current/g, '');
+    });
+    if (card) card.className += ' is-current';
+    if (player.scrollIntoView) player.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function analysisRender(list) {
+    var grid = document.getElementById('analysis-grid');
+    if (!grid) return;
+    grid.textContent = '';
+    list.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'analysis-card';
+      btn.setAttribute('aria-label', 'شغّل: ' + item.t);
+
+      var th = document.createElement('span');
+      th.className = 'analysis-thumb';
+      var img = document.createElement('img');
+      img.src = analysisThumb(item.id);
+      img.alt = 'غلاف فيديو: ' + item.t;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.width = 480; img.height = 270;
+      img.addEventListener('error', function () {
+        if (img.src.indexOf('hqdefault') < 0) img.src = 'https://i.ytimg.com/vi/' + item.id + '/hqdefault.jpg';
+      });
+      th.appendChild(img);
+      if (item.d) {
+        var du = document.createElement('span');
+        du.className = 'analysis-dur';
+        du.textContent = item.d;
+        th.appendChild(du);
+      }
+
+      var body = document.createElement('span');
+      body.className = 'analysis-card-body';
+      var tt = document.createElement('span');
+      tt.className = 'analysis-card-title';
+      tt.textContent = item.t;
+      var meta = document.createElement('span');
+      meta.className = 'analysis-card-meta';
+      meta.textContent = [analysisDate(item.dt), item.v ? fmtViews(item.v) : ''].filter(Boolean).join(' · ');
+      body.appendChild(tt);
+      if (meta.textContent) body.appendChild(meta);
+
+      btn.appendChild(th);
+      btn.appendChild(body);
+      btn.addEventListener('click', function () { analysisPlay(item, btn); });
+      li.appendChild(btn);
+      grid.appendChild(li);
+    });
+  }
+
+  function analysisFilter() {
+    var input = document.getElementById('analysis-q');
+    var empty = document.getElementById('analysis-empty');
+    if (!ANALYSIS.length) return;
+    var q = input ? input.value : '';
+    var qn = sq(q);
+    var qt = (qn ? qn.split(' ') : []).filter(function (t) { return t && !STOP[t]; });
+    if (!qt.length) qt = qn ? qn.split(' ') : [];
+    if (!qt.length) {
+      if (empty) { empty.hidden = true; empty.textContent = ''; }
+      analysisRender(ANALYSIS.slice(0, 3));
+      return;
+    }
+    var res = rank(ANALYSIS, qt, qn, 6, 0.12);
+    var list = res.scored ? res.scored.map(function (x) { return x.it; }) : res.items;
+    if (res.scored && qt.length > 1) {
+      var strict = res.scored.filter(function (x) { return x.all; }).map(function (x) { return x.it; });
+      if (strict.length) list = strict;
+    }
+    if (!list.length) {
+      if (empty) {
+        empty.hidden = false;
+        empty.textContent = 'مفيش فيديو بالكلمة دي. دي آخر ٣ فيديوهات على القناة.';
+      }
+      analysisRender(ANALYSIS.slice(0, 3));
+      return;
+    }
+    if (empty) { empty.hidden = true; empty.textContent = ''; }
+    analysisRender(list.slice(0, 9));
+  }
+
+  function analysisOpen() {
+    var modal = document.getElementById('analysis-modal');
+    if (!modal) return;
+    analysisLastFocus = document.activeElement;
+    analysisFilter();
+    modal.hidden = false;
+    document.body.className += ' analysis-open';
+    var input = document.getElementById('analysis-q');
+    if (input) input.focus();
+  }
+
+  function analysisClose() {
+    var modal = document.getElementById('analysis-modal');
+    if (!modal) return;
+    modal.hidden = true;
+    document.body.className = document.body.className.replace(/\s*analysis-open/g, '');
+    analysisClear();
+    var input = document.getElementById('analysis-q');
+    if (input) input.value = '';
+    if (analysisLastFocus && analysisLastFocus.focus) analysisLastFocus.focus();
+  }
+
+  var analysisCta = document.getElementById('analysis-cta');
+  if (analysisCta) analysisCta.addEventListener('click', analysisOpen);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-analysis-close]'), function (el) {
+    el.addEventListener('click', analysisClose);
+  });
+  var analysisInput = document.getElementById('analysis-q');
+  if (analysisInput) analysisInput.addEventListener('input', analysisFilter);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      var m = document.getElementById('analysis-modal');
+      if (m && !m.hidden) analysisClose();
+    }
+  });
+  if (ANALYSIS.length) analysisFilter();
+
   updateFilterNav();
   renderVideos(true);
   state.sShown = shortsPerView();
