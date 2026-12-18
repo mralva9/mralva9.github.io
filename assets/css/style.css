@@ -781,8 +781,8 @@ body.plans-open { overflow: hidden; }
   .plans-sheet-head { gap: 12px; }
 }
 
-.btn-plan { background: var(--accent); color: var(--paper); }
-.btn-plan:hover { background: var(--accent); color: var(--paper); filter: brightness(1.07); }
+.btn-plan { background: #0F6B54; color: #fff; border-color: #0F6B54; }
+.btn-plan:hover { background: #0C5A46; color: #fff; border-color: #0C5A46; }
 .results-note {
   margin: 0 0 16px; padding: 11px 14px; border-radius: 12px;
   background: var(--accent-soft); color: var(--ink-soft); font-size: 13.5px; line-height: 1.7;
