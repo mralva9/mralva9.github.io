@@ -984,12 +984,6 @@
       st.seen = !!p.seen;
       var i = Number(p.i);
       st.i = (i >= 0 && i < PATH.length) ? Math.floor(i) : pathNextIndex(done);
-      /* لو الحفظ القديم من مسار تاني: الدروس اتشالت، فما ينفعش نفضل واقفين على درس
-         عداد التقدم مش واصله — نرجع لأول درس مش مخلص */
-      if (st.i > st.done.length) {
-        st.i = pathNextIndex(st.done);
-        try { window.localStorage.setItem(PATH_KEY, JSON.stringify(st)); } catch (e) {}
-      }
       return st;
     } catch (e) { return st; }
   }
@@ -1017,7 +1011,7 @@
     var finished = st.done.length >= PATH.length;
 
     var count = document.getElementById('path-count');
-    if (count) count.textContent = st.done.length + ' من ' + PATH.length;
+    if (count) count.textContent = 'خلصت ' + st.done.length + ' من ' + PATH.length;
     var bar = document.getElementById('path-bar');
     if (bar) {
       bar.setAttribute('aria-valuenow', String(st.done.length));
@@ -1186,7 +1180,7 @@
       btn.appendChild(body);
       btn.addEventListener('click', function () {
         var s2 = pathRead();
-        s2.i = Math.min(k, pathNextIndex(s2.done));
+        s2.i = k;
         s2.seen = true;
         pathWrite(s2);
         pathRender();
