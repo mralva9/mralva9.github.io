@@ -998,7 +998,7 @@
     if (!cta) return;
     var st = pathRead();
     var finished = st.done.length >= PATH.length;
-    cta.hidden = finished;
+    cta.hidden = false;
     cta.textContent = 'ابدأ من الصفر';
     if (plans) plans.className = 'btn btn-plan';
   }
