@@ -435,7 +435,7 @@ a { color: inherit; }
   .pl-detail { padding: 16px; }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 640px) {
   .hero-inner { display: flex; flex-direction: column; gap: 26px; }
   .hero-visual { order: 1; }
   .hero-search { order: 2; width: 100%; max-width: none; }
