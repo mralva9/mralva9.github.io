@@ -515,11 +515,174 @@
     return g;
   }
 
+  /* بحث موزون: عنوان > هاشتاج > وصف، مع تطبيع عربي وتوسيع بالمرادفات */
+  var AR_STRIP = /[\u064B-\u0652\u0670\u0640\u200f\u200e]/g;
+  function sq(s) {
+    return String(s || '')
+      .replace(AR_STRIP, '')
+      .replace(/[إأآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+  function sqTokens(s) { var t = sq(s); return t ? t.split(' ') : []; }
+
+  var STOP = { 'من': 1, 'في': 1, 'عن': 1, 'على': 1, 'علي': 1, 'ولا': 1, 'او': 1, 'و': 1, 'الي': 1, 'هل': 1, 'ازاي': 1, 'ايه': 1, 'يعني': 1, 'مع': 1, 'كل': 1, 'ده': 1, 'دي': 1, 'دا': 1, 'عشان': 1, 'بس': 1, 'ما': 1, 'لا': 1, 'ان': 1, 'اللي': 1, 'لو': 1, 'بعد': 1, 'قبل': 1, 'هو': 1, 'هي': 1 };
+  var SYN_RAW = {
+    'مقارنه': ['الفرق', 'مقابل', 'مقارنات'],
+    'الفرق': ['مقارنه', 'مقابل'],
+    'استثمار': ['استثمر', 'نستثمر', 'الاستثمار', 'استثماري', 'مستثمر'],
+    'اسهم': ['سهم', 'الاسهم', 'تداول', 'شركه', 'شركات'],
+    'بورصه': ['السوق', 'مؤشر', 'مؤشرات', 'egx', 'تداول'],
+    'صندوق': ['صناديق', 'الصندوق', 'فاند'],
+    'ذهب': ['دهب', 'معادن', 'سبايك', 'دهبيه'],
+    'عقار': ['عقارات', 'عقاري', 'املاك'],
+    'شهادات': ['شهاده', 'وديعه'],
+    'توفير': ['ادخار', 'تحويش', 'حوش', 'مدخرات'],
+    'ميزانيه': ['مرتب', 'راتب', 'مصروف', 'مصاريف'],
+    'مبتدئ': ['مبتدئين', 'اساسيات', 'من الصفر', 'البدايه'],
+    'ثاندر': ['thndr', 'تطبيق', 'منصه'],
+    'ارباح': ['ربح', 'عايد', 'عوايد', 'مكسب', 'توزيعات', 'عائد'],
+    'مخاطر': ['خساره', 'خساير', 'امان', 'خطر'],
+    'تحليل': ['تقييم', 'مراجعه', 'اساسي', 'فني'],
+    'مليون': ['مليونير', 'ثراء', 'ثروه', 'غني'],
+    'شهر': ['شهري', 'شهريا'],
+    'تضخم': ['غلاء', 'اسعار'],
+    'فايده': ['فوائد', 'فائده', 'مركبه']
+  };
+  var SYN = (function () {
+    var map = {};
+    Object.keys(SYN_RAW).forEach(function (k) {
+      var group = [k].concat(SYN_RAW[k]).map(sq).filter(Boolean);
+      group.forEach(function (w) {
+        if (!map[w]) map[w] = [];
+        group.forEach(function (w2) { if (map[w].indexOf(w2) < 0) map[w].push(w2); });
+      });
+    });
+    return map;
+  })();
+
+  var SIDX = (window.SEARCH_INDEX && window.SEARCH_INDEX.items) || {};
+  var FIELD_CACHE = {};
+  function fields(item) {
+    var id = item.id;
+    if (FIELD_CACHE[id]) return FIELD_CACHE[id];
+    var it = SIDX[id] || {};
+    var f = { t: sqTokens(item.t), g: sqTokens(it.g || ''), d: sqTokens(it.d || '') };
+    FIELD_CACHE[id] = f;
+    return f;
+  }
+
+  function hitScore(tokens, terms, wExact, wPrefix, wSub) {
+    var best = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var ft = tokens[i];
+      for (var k = 0; k < terms.length; k++) {
+        var q = terms[k];
+        if (!q) continue;
+        var sc = 0;
+        if (ft === q) sc = wExact;
+        else if (ft.indexOf(q) === 0) sc = wPrefix;
+        else if (q.length >= 4 && ft.indexOf(q) > 0) sc = wSub;
+        if (sc > best) best = sc;
+      }
+    }
+    return best;
+  }
+
+  function itemScore(qtokens, item) {
+    var f = fields(item);
+    var total = 0, hits = 0, strong = false;
+    for (var i = 0; i < qtokens.length; i++) {
+      var q = qtokens[i];
+      var primary = [q];
+      var related = (SYN[q] || []).filter(function (w) { return w !== q; });
+      var t = Math.max(hitScore(f.t, primary, 16, 12, 7), hitScore(f.g, primary, 8, 6, 3));
+      var d = Math.max(hitScore(f.d, primary, 5, 5, 2.5), 0);
+      if (!t && !d && related.length) {
+        t = Math.max(hitScore(f.t, related, 16, 12, 7), hitScore(f.g, related, 8, 6, 3)) * 0.55;
+        d = hitScore(f.d, related, 5, 5, 2.5) * 0.55;
+      }
+      var s = Math.max(t, d);
+      if (s > 0) {
+        hits++;
+        total += s;
+        if (t > 0) strong = true;
+      }
+    }
+    if (!hits || total < 4.5) return { s: 0, strong: false, all: false };
+    var all = hits === qtokens.length;
+    if (all) total += 6;
+    return { s: total + (hits / qtokens.length) * 3, strong: strong, all: all };
+  }
+
+  function bigrams(s) {
+    var out = {};
+    for (var i = 0; i < s.length - 1; i++) { var b = s.slice(i, i + 2); out[b] = (out[b] || 0) + 1; }
+    return out;
+  }
+  function dice(a, b) {
+    var A = bigrams(a), B = bigrams(b), inter = 0, na = 0, nb = 0, k;
+    for (k in A) na += A[k];
+    for (k in B) nb += B[k];
+    if (!na || !nb) return 0;
+    for (k in A) if (B[k]) inter += Math.min(A[k], B[k]);
+    return (2 * inter) / (na + nb);
+  }
+
+  function rank(list, qtokens, qnorm, nearLimit, nearMin) {
+    var scored = [];
+    for (var i = 0; i < list.length; i++) {
+      var r = itemScore(qtokens, list[i]);
+      if (r.s > 0) scored.push({ it: list[i], s: r.s, strong: r.strong, all: r.all });
+    }
+    if (scored.length) {
+      scored.sort(function (a, b) { return b.s - a.s; });
+      return { scored: scored, exact: scored.length, fuzzy: false, items: [] };
+    }
+    var min = typeof nearMin === 'number' ? nearMin : 0.1;
+    var near = list.map(function (it) { return { it: it, s: dice(qnorm, sq(it.t)) }; })
+      .filter(function (x) { return x.s > min; })
+      .sort(function (a, b) { return b.s - a.s; })
+      .slice(0, nearLimit || 8);
+    return { scored: null, exact: 0, fuzzy: near.length > 0, items: near.map(function (x) { return x.it; }) };
+  }
+
+  function pickItems(res, mode) {
+    if (!res.scored) return res.items;
+    var keep = res.scored.filter(function (x) {
+      return mode === 'all' ? x.all : (mode === 'strong' ? x.strong : true);
+    });
+    return keep.map(function (x) { return x.it; });
+  }
+
   function renderResults(q) {
-    var nq = norm(q);
-    var mv = VIDEOS.filter(function (v) { return norm(v.t).indexOf(nq) !== -1; });
-    var ms = SHORTS.filter(function (s) { return norm(s.t).indexOf(nq) !== -1; });
-    var mp = PLAYLISTS.filter(function (p) { return norm(p.t).indexOf(nq) !== -1; });
+    var qn = sq(q);
+    var qt = (qn ? qn.split(' ') : []).filter(function (t) { return t && !STOP[t]; });
+    if (!qt.length) qt = qn ? qn.split(' ') : [];
+    if (!qt.length) return;
+
+    var rv = rank(VIDEOS, qt, qn, 8, 0.1);
+    var rs = rank(SHORTS, qt, qn, 4, 0.3);
+    var rp = rank(PLAYLISTS, qt, qn, 3, 0.3);
+    var all = [rv, rs, rp];
+
+    var allCount = 0, strongCount = 0;
+    all.forEach(function (r) {
+      if (!r.scored) return;
+      r.scored.forEach(function (x) { if (x.all) allCount++; if (x.strong) strongCount++; });
+    });
+    var mode = allCount >= 4 ? 'all' : (strongCount >= 6 ? 'strong' : 'any');
+
+    var mv = pickItems(rv, mode);
+    var ms = pickItems(rs, mode);
+    var mp = pickItems(rp, mode);
+    var anyExact = rv.exact + rs.exact + rp.exact > 0;
+    if (!anyExact) { ms = []; mp = []; }
+    var total = mv.length + ms.length + mp.length;
 
     el.results.innerHTML = '';
     var head = document.createElement('div');
@@ -527,20 +690,28 @@
     var h = document.createElement('h2');
     h.textContent = 'نتايج البحث';
     var sp = document.createElement('span');
-    sp.textContent = '«' + q + '» — ' + (mv.length + ms.length + mp.length) + ' نتيجة';
+    sp.textContent = '«' + q + '» — ' + total + ' نتيجة';
     head.appendChild(h);
     head.appendChild(sp);
     el.results.appendChild(head);
+
+    if (!anyExact && total) {
+      var note = document.createElement('p');
+      note.className = 'results-note';
+      note.textContent = 'مفيش نتيجة مطابقة لكلمة «' + q + '» بالظبط، دي أقرب النتايج ليها.';
+      el.results.appendChild(note);
+    }
 
     if (mv.length) el.results.appendChild(group('فيديوهات', mv, { wrapClass: 'grid', fn: function (v) { return videoCard(v); } }));
     if (ms.length) el.results.appendChild(group('شورتس', ms, { wrapClass: 'shorts-grid', fn: shortCard }));
     if (mp.length) el.results.appendChild(group('قوايم تشغيل', mp, { wrapClass: 'pl-grid', fn: plCard }));
 
-    if (!mv.length && !ms.length && !mp.length) {
-      var empty = document.createElement('p');
-      empty.className = 'empty';
-      empty.textContent = 'مفيش نتايج مطابقة. جرّب كلمة تانية.';
-      el.results.appendChild(empty);
+    if (!total) {
+      var fb = document.createElement('p');
+      fb.className = 'results-note';
+      fb.textContent = 'مفيش نتايج قريبة من «' + q + '»، دي أحدث الفيديوهات على القناة.';
+      el.results.appendChild(fb);
+      el.results.appendChild(group('أحدث فيديوهات', VIDEOS.slice(0, 8), { wrapClass: 'grid', fn: function (v) { return videoCard(v); } }));
     }
   }
 
@@ -829,7 +1000,7 @@
     var finished = st.done.length >= PATH.length;
     cta.hidden = finished;
     cta.textContent = 'ابدأ من الصفر';
-    if (plans) plans.className = finished ? 'btn btn-solid' : 'btn btn-outline';
+    if (plans) plans.className = 'btn btn-plan';
   }
 
   function pathRender() {
@@ -1044,6 +1215,7 @@
     { amount: 'استثمار 100 جنيه', id: 'QJXJNJxy2Uc' },
     { amount: 'استثمار 500 جنيه', id: '3Mq8PfaPmRc' },
     { amount: 'استثمار 1000 جنيه', id: 'i3KjWnqGYJA' },
+    { amount: 'استثمار 5000 ل 10 آلاف', id: 'OAy3fQghvSM' },
     { amount: 'استثمار 100 ألف', id: 'X5vAcy3fti8' }
   ];
   var plansLastFocus = null;
@@ -1061,8 +1233,8 @@
     var v = videoInfo(item.id);
     player.textContent = '';
     var ifr = document.createElement('iframe');
-    ifr.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
-    ifr.title = v.t || item.amount;
+    ifr.src = 'https://www.youtube-nocookie.com/embed/' + item.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+    ifr.title = item.t || v.t || item.amount;
     ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
     ifr.allowFullscreen = true;
     ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
@@ -1081,11 +1253,13 @@
     grid.textContent = '';
     PLANS.forEach(function (item, k) {
       var v = videoInfo(item.id);
+      var vt = item.t || v.t || '';
+      var vd = item.d || v.d || '';
       var li = document.createElement('li');
       li.className = 'path-step';
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.setAttribute('aria-label', 'شغّل ' + item.amount + ': ' + (v.t || ''));
+      btn.setAttribute('aria-label', 'شغّل ' + item.amount + ': ' + vt);
       var num = document.createElement('span');
       num.className = 'path-num';
       num.textContent = String(k + 1);
@@ -1096,10 +1270,10 @@
       tt.textContent = item.amount;
       var sub = document.createElement('span');
       sub.className = 'path-step-sub';
-      sub.textContent = v.t || '';
+      sub.textContent = vt;
       var mm = document.createElement('span');
       mm.className = 'path-step-meta';
-      mm.textContent = [v.d, v.v ? fmtViews(v.v) : ''].filter(Boolean).join(' · ');
+      mm.textContent = [vd, v.v ? fmtViews(v.v) : ''].filter(Boolean).join(' · ');
       body.appendChild(tt);
       body.appendChild(sub);
       body.appendChild(mm);

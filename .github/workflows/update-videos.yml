@@ -22,6 +22,9 @@ jobs:
       - name: سحب خلاصة القناة وتحديث البيانات
         run: node scripts/update-videos.mjs
 
+      - name: بناء فهرس البحث
+        run: node scripts/build-search-index.mjs
+
       - name: بناء صفحات البحث الثابتة
         run: node scripts/build-seo.mjs
 
@@ -29,7 +32,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json assets/js/videos.js assets/thumbs assets/shorts assets/playlists videos sitemap.xml index.html
+          git add data.json data/search-cache.json assets/js/videos.js assets/js/search-index.js assets/thumbs assets/shorts assets/playlists videos sitemap.xml index.html
           if git diff --cached --quiet; then
             echo "مفيش فيديوهات جديدة"
           else
