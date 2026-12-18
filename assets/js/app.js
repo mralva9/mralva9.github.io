@@ -984,6 +984,12 @@
       st.seen = !!p.seen;
       var i = Number(p.i);
       st.i = (i >= 0 && i < PATH.length) ? Math.floor(i) : pathNextIndex(done);
+      /* لو الحفظ القديم من مسار تاني: الدروس اتشالت، فما ينفعش نفضل واقفين على درس
+         عداد التقدم مش واصله — نرجع لأول درس مش مخلص */
+      if (st.i > st.done.length) {
+        st.i = pathNextIndex(st.done);
+        try { window.localStorage.setItem(PATH_KEY, JSON.stringify(st)); } catch (e) {}
+      }
       return st;
     } catch (e) { return st; }
   }
@@ -1180,7 +1186,7 @@
       btn.appendChild(body);
       btn.addEventListener('click', function () {
         var s2 = pathRead();
-        s2.i = k;
+        s2.i = Math.min(k, pathNextIndex(s2.done));
         s2.seen = true;
         pathWrite(s2);
         pathRender();
