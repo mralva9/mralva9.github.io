@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="assets/img/logo-mark.png">
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=12">
+<link rel="stylesheet" href="assets/css/style.css?v=13">
 <script>
 (function () {
   try {
@@ -119,8 +119,8 @@
         <p class="lede">بشرح الاستثمار والبورصة المصرية بطريقة تفهمها من أول مرة.</p>
         <p class="sub">أسهم، صناديق استثمار، تحليل أساسي، وإدارة محفظة — بأمثلة من السوق المصري وأرقام حقيقية، ومن غير كلام كبير.</p>
         <div class="hero-actions">
-          <a class="btn btn-solid" href="#videos">اتفرج على الفيديوهات</a>
-          <a class="btn btn-outline" href="#playlists">قوايم التشغيل</a>
+          <a class="btn btn-solid" id="path-cta" href="#path">ابدأ من الصفر</a>
+          <a class="btn btn-outline" id="videos-cta" href="#videos">اتفرج على الفيديوهات</a>
           <a class="btn btn-red" href="https://www.youtube.com/@alva_9" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true" width="17" height="17"><path fill="currentColor" d="M4 19h4v-6H4v6Zm6 0h4V9h-4v10Zm6 0h4V4h-4v15Z"/></svg>
             <span>تحليل الأسهم</span>
@@ -157,6 +157,29 @@
             </a>
           </li>
         </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section path-section" id="path">
+    <div class="wrap">
+      <div class="path">
+        <div class="path-head">
+          <div class="path-head-text">
+            <p class="eyebrow">مسار المبتدئ</p>
+            <h2>من الصفر لأول صندوق تفهمه</h2>
+            <p class="section-sub">5 فيديوهات بالترتيب، من أول فكرة لحد ما تراجع أرقام صندوق بنفسك. المسار بيحفظ تقدمك، وتقدر ترجع تكمّل من أي حتة.</p>
+          </div>
+          <div class="path-meter">
+            <span class="path-count" id="path-count">0 من 5</span>
+            <div class="path-bar" id="path-bar" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-label="تقدمك في المسار"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="path-body">
+          <div class="path-stage" id="path-stage"></div>
+          <ol class="path-list" id="path-list"></ol>
+        </div>
+        <p class="path-note">المسار تعليمي بس: بيشرح إزاي تفهم الصندوق والأرقام، مش توصية تشتري حاجة معينة.</p>
       </div>
     </div>
   </section>
@@ -570,6 +593,6 @@
 </footer>
 
 <script src="assets/js/videos.js?v=9"></script>
-<script src="assets/js/app.js?v=12"></script>
+<script src="assets/js/app.js?v=13"></script>
 </body>
 </html>

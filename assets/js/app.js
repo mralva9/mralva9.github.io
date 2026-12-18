@@ -763,6 +763,292 @@
 
   /* ---------------- init ---------------- */
   buildFilters();
+  /* ---------------- مسار المبتدئ ---------------- */
+  var PATH_KEY = 'alva_path_v1';
+  var PATH = [
+    {
+      id: '8i8cR0Q8ZII',
+      name: 'يعني إيه استثمار؟ ابدأ من هنا',
+      why: 'أول درس: يعني إيه استثمار وبورصة، وإزاي الفلوس بتكبر مع الوقت.'
+    },
+    {
+      id: 'xNLymvAyKZQ',
+      name: 'تبدأ بكام، وتدخل إمتى، وتخرج إمتى',
+      why: 'بعدها الفلوس الحقيقية: تبدأ بمبلغ كام، وإمتى تدخل السوق وإمتى تخرج.'
+    },
+    {
+      id: '6pNmyWFguxQ',
+      name: 'صندوق المؤشر: السوق كله في وثيقة',
+      why: 'هنا الصندوق نفسه: إيه صندوق المؤشر، وإزاي بيوزع فلوسك على السوق كله بدل سهم واحد.'
+    },
+    {
+      id: 'FrtMG7ATun4',
+      name: 'إزاي تختار صندوق من اللي قدامك',
+      why: 'بعدها إزاي تختار: إيه الفرق بين الصناديق، وإيه اللي تاني قبل ما تحط فلوسك.'
+    },
+    {
+      id: 'HoWyA7GgD9c',
+      name: 'إزاي تتأكد إن اللي اشتريته بيعمل اللي بيقوله',
+      why: 'آخر درس: إزاي تراجع أرقام الصندوق بنفسك، وتشوف إذا كانت محفظتك فعلاً متنوعة.'
+    }
+  ];
+  var PATH_IDS = PATH.map(function (x) { return x.id; });
+
+  function pathNextIndex(done) {
+    for (var k = 0; k < PATH.length; k++) {
+      if (done.indexOf(PATH[k].id) < 0) return k;
+    }
+    return PATH.length - 1;
+  }
+
+  function pathRead() {
+    var st = { i: 0, done: [], seen: false };
+    try {
+      var raw = window.localStorage.getItem(PATH_KEY);
+      if (!raw) return st;
+      var p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return st;
+      var done = [];
+      if (Object.prototype.toString.call(p.done) === '[object Array]') {
+        p.done.forEach(function (id) {
+          if (PATH_IDS.indexOf(id) >= 0 && done.indexOf(id) < 0) done.push(id);
+        });
+      }
+      st.done = done;
+      st.seen = !!p.seen;
+      var i = Number(p.i);
+      st.i = (i >= 0 && i < PATH.length) ? Math.floor(i) : pathNextIndex(done);
+      return st;
+    } catch (e) { return st; }
+  }
+
+  function pathWrite(st) {
+    try { window.localStorage.setItem(PATH_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  function pathHero() {
+    var cta = document.getElementById('path-cta');
+    var vids = document.getElementById('videos-cta');
+    if (!cta || !vids) return;
+    var st = pathRead();
+    var finished = st.done.length >= PATH.length;
+    if (finished) {
+      cta.hidden = true;
+      vids.className = 'btn btn-solid';
+    } else {
+      cta.hidden = false;
+      vids.className = 'btn btn-outline';
+      cta.textContent = st.seen ? 'كمّل مسارك · ' + (st.i + 1) + '/' + PATH.length : 'ابدأ من الصفر';
+    }
+  }
+
+  function pathRender() {
+    var stage = document.getElementById('path-stage');
+    var list = document.getElementById('path-list');
+    if (!stage || !list) return;
+    var st = pathRead();
+    var finished = st.done.length >= PATH.length;
+
+    var count = document.getElementById('path-count');
+    if (count) count.textContent = st.done.length + ' من ' + PATH.length;
+    var bar = document.getElementById('path-bar');
+    if (bar) {
+      bar.setAttribute('aria-valuenow', String(st.done.length));
+      for (var b = 0; b < bar.children.length; b++) {
+        bar.children[b].className = b < st.done.length ? 'on' : '';
+      }
+    }
+
+    stage.textContent = '';
+    if (finished) {
+      var box = document.createElement('div');
+      box.className = 'path-done';
+      var dh = document.createElement('h3');
+      dh.textContent = 'خلصت المسار';
+      var dp = document.createElement('p');
+      dp.textContent = 'بقيت عارف إيه الصندوق، بتدفع فيه كام، وبتملك إيه، وإزاي تراجع أرقامه بنفسك.';
+      var da = document.createElement('div');
+      da.className = 'path-actions';
+      var dv = document.createElement('a');
+      dv.className = 'btn btn-solid';
+      dv.href = '#videos';
+      dv.textContent = 'اتفرج على الفيديوهات';
+      var dr = document.createElement('button');
+      dr.type = 'button';
+      dr.className = 'btn btn-outline';
+      dr.textContent = 'ابدأ المسار من الأول';
+      dr.addEventListener('click', function () {
+        pathWrite({ i: 0, done: [], seen: false });
+        pathRender();
+        pathHero();
+      });
+      da.appendChild(dv);
+      da.appendChild(dr);
+      box.appendChild(dh);
+      box.appendChild(dp);
+      box.appendChild(da);
+      stage.appendChild(box);
+    } else {
+      var step = PATH[st.i];
+      var v = videoInfo(step.id);
+
+      var frame = document.createElement('div');
+      frame.className = 'path-frame';
+
+      var poster = document.createElement('button');
+      poster.type = 'button';
+      poster.className = 'path-poster';
+      poster.setAttribute('aria-label', 'شغّل الدرس: ' + (step.name || ''));
+      poster.appendChild(thumbImg(v.id, 'thumbs'));
+      var playTag = document.createElement('span');
+      playTag.className = 'path-play';
+      var playIcon = document.createElement('i');
+      playIcon.textContent = '▶';
+      var playTxt = document.createElement('span');
+      playTxt.textContent = 'شغّل الدرس';
+      playTag.appendChild(playIcon);
+      playTag.appendChild(playTxt);
+      poster.appendChild(playTag);
+      frame.appendChild(poster);
+
+      var info = document.createElement('div');
+      info.className = 'path-info';
+
+      var top = document.createElement('div');
+      top.className = 'path-stage-top';
+      var badge = document.createElement('span');
+      badge.className = 'path-badge';
+      badge.textContent = 'الدرس ' + (st.i + 1) + ' من ' + PATH.length;
+      top.appendChild(badge);
+      var metaBits = [];
+      if (v.d) metaBits.push(v.d);
+      if (v.v) metaBits.push(fmtViews(v.v));
+      if (metaBits.length) {
+        var dur = document.createElement('span');
+        dur.className = 'path-dur';
+        dur.textContent = metaBits.join(' · ');
+        top.appendChild(dur);
+      }
+
+      var h = document.createElement('h3');
+      h.textContent = step.name || v.t || 'الدرس';
+      var why = document.createElement('p');
+      why.className = 'path-why';
+      why.textContent = step.why;
+
+      var acts = document.createElement('div');
+      acts.className = 'path-actions';
+      var playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'btn btn-solid';
+      playBtn.textContent = 'شغّل الدرس';
+      var doneBtn = document.createElement('button');
+      doneBtn.type = 'button';
+      doneBtn.className = 'btn btn-outline';
+      doneBtn.textContent = 'خلصت الدرس، اللي بعده';
+
+      var playNow = function () {
+        if (frame.querySelector('iframe')) return;
+        var ifr = document.createElement('iframe');
+        ifr.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+        ifr.title = step.name || 'فيديو';
+        ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        ifr.allowFullscreen = true;
+        ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        frame.textContent = '';
+        frame.appendChild(ifr);
+        playBtn.hidden = true;
+        doneBtn.className = 'btn btn-solid';
+        st.seen = true;
+        pathWrite(st);
+        pathHero();
+      };
+
+      poster.addEventListener('click', playNow);
+      playBtn.addEventListener('click', playNow);
+      doneBtn.addEventListener('click', function () {
+        if (st.done.indexOf(step.id) < 0) st.done.push(step.id);
+        st.seen = true;
+        st.i = pathNextIndex(st.done);
+        pathWrite(st);
+        pathRender();
+        pathHero();
+      });
+
+      acts.appendChild(playBtn);
+      acts.appendChild(doneBtn);
+
+      info.appendChild(top);
+      info.appendChild(h);
+      info.appendChild(why);
+      info.appendChild(acts);
+
+      stage.appendChild(frame);
+      stage.appendChild(info);
+    }
+
+    list.textContent = '';
+    PATH.forEach(function (item, k) {
+      var info2 = videoInfo(item.id);
+      var li = document.createElement('li');
+      li.className = 'path-step';
+      var isDone = st.done.indexOf(item.id) >= 0;
+      if (isDone) li.className += ' is-done';
+      if (!finished && k === st.i) li.className += ' is-current';
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', (isDone ? 'تم: ' : '') + (item.name || ''));
+
+      var num = document.createElement('span');
+      num.className = 'path-num';
+      num.textContent = isDone ? '✓' : String(k + 1);
+
+      var body = document.createElement('span');
+      body.className = 'path-step-body';
+      var tt = document.createElement('span');
+      tt.className = 'path-step-title';
+      tt.textContent = item.name || info2.t || '';
+      var mm = document.createElement('span');
+      mm.className = 'path-step-meta';
+      mm.textContent = [info2.d, isDone ? 'خلصته' : (k === st.i && !finished ? 'الدرس الحالي' : '')].filter(Boolean).join(' · ');
+      body.appendChild(tt);
+      body.appendChild(mm);
+
+      btn.appendChild(num);
+      btn.appendChild(body);
+      btn.addEventListener('click', function () {
+        var s2 = pathRead();
+        s2.i = k;
+        s2.seen = true;
+        pathWrite(s2);
+        pathRender();
+        pathHero();
+        var stg = document.getElementById('path-stage');
+        if (stg) {
+          var r = stg.getBoundingClientRect();
+          if (r.top < 60 || r.bottom > (window.innerHeight || 0)) {
+            stg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+
+  var pathCta = document.getElementById('path-cta');
+  if (pathCta) {
+    pathCta.addEventListener('click', function () {
+      var st = pathRead();
+      st.seen = true;
+      pathWrite(st);
+      pathHero();
+    });
+  }
+  pathRender();
+  pathHero();
+
   updateFilterNav();
   renderVideos(true);
   state.sShown = shortsPerView();
