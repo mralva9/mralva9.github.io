@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="assets/img/logo-mark.png">
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=20">
+<link rel="stylesheet" href="assets/css/style.css?v=21">
 <script>
 (function () {
   try {
@@ -594,13 +594,13 @@
             <label for="c-website">موقعك</label>
             <input id="c-website" name="website" type="text" tabindex="-1" autocomplete="off">
           </div>
-          <div class="c-verify">
-            <div class="cf-turnstile" id="c-turnstile"></div>
-          </div>
           <div class="c-foot">
+            <div class="c-verify">
+              <div class="c-turnstile" id="c-turnstile"></div>
+            </div>
             <button class="btn c-send" type="submit" id="c-send">ابعت التعليق</button>
-            <p class="c-msg" id="c-msg" role="status" aria-live="polite" hidden></p>
           </div>
+          <p class="c-msg" id="c-msg" role="status" aria-live="polite" hidden></p>
         </form>
 
         <ul class="comment-list" id="comment-list"></ul>
