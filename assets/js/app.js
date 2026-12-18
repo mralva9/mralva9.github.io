@@ -1496,6 +1496,21 @@
   var cSend = document.getElementById('c-send');
   var cEmpty = document.getElementById('c-empty');
   var cItems = [], cCursor = null, cHasMore = false, cShown = 3, cBusy = false;
+  var CKEY = '0x4AAAAAAG1RmwTPPCxU0TIZ';
+  var cWidget = null, cWidgetTries = 0;
+
+  /* الودجت بيتعمل صراحةً بعد ما القسم يظهر، لأن Turnstile مش بيرسم جوه حاجة مخفية */
+  function cMountWidget() {
+    var box = document.getElementById('c-turnstile');
+    if (!box || cWidget !== null) return;
+    if (window.turnstile && window.turnstile.render) {
+      try {
+        cWidget = window.turnstile.render(box, { sitekey: CKEY, theme: 'dark', language: 'ar' });
+      } catch (e) { cWidget = null; }
+      return;
+    }
+    if (cWidgetTries++ < 60) setTimeout(cMountWidget, 250);
+  }
 
   function cHide() { if (cBox) cBox.hidden = true; }
 
@@ -1594,6 +1609,7 @@
         if (revealMore) cShown = Math.min(cItems.length, cShown + 3);
         cBox.hidden = false;
         cRender();
+        cMountWidget();
       })
       .catch(function () { cHide(); })
       .then(function () { cBusy = false; });
@@ -1613,13 +1629,21 @@
 
   function cToken() {
     try {
-      if (window.turnstile && window.turnstile.getResponse) return window.turnstile.getResponse() || '';
+      if (window.turnstile && window.turnstile.getResponse) {
+        var t = cWidget !== null ? window.turnstile.getResponse(cWidget) : window.turnstile.getResponse();
+        return t || '';
+      }
     } catch (e) { /* ignore */ }
     return '';
   }
 
   function cResetWidget() {
-    try { if (window.turnstile && window.turnstile.reset) window.turnstile.reset(); } catch (e) { /* ignore */ }
+    try {
+      if (window.turnstile && window.turnstile.reset) {
+        if (cWidget !== null) window.turnstile.reset(cWidget);
+        else window.turnstile.reset();
+      }
+    } catch (e) { /* ignore */ }
   }
 
   if (cForm) {
