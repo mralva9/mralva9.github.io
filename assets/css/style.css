@@ -735,3 +735,48 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:active { background: #98A5B5; 
 
 /* hidden attribute must win over .btn's display */
 .btn[hidden], .path-actions .btn[hidden] { display: none; }
+
+/* ---------------- خطط الاستثمار ---------------- */
+.plans-modal { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 24px; }
+.plans-modal[hidden] { display: none; }
+.plans-backdrop { position: absolute; inset: 0; background: rgba(8, 11, 15, .62); }
+.plans-sheet {
+  position: relative; z-index: 1; width: min(880px, 100%); max-height: min(88vh, 860px); overflow: hidden;
+  display: flex; flex-direction: column;
+  background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow);
+  padding: 26px;
+}
+.plans-body { overflow: auto; padding-inline-end: 2px; margin-inline-end: -2px; }
+.plans-sheet-head { display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: 18px; margin-block-end: 18px; }
+.plans-sheet-text { max-width: 62ch; }
+.plans-sheet-head h2 { margin: 0 0 8px; font-size: clamp(21px, 2.4vw, 27px); line-height: 1.3; font-weight: 700; letter-spacing: -.3px; }
+.plans-sheet-head .section-sub { margin: 0; }
+.plans-close {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink);
+  font-size: 14px; line-height: 1; cursor: pointer; padding: 0;
+}
+.plans-close:hover { background: var(--line); }
+.plans-player {
+  position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+  background: var(--thumb-bg); margin-block-end: 16px;
+}
+.plans-player[hidden] { display: none; }
+.plans-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.plans-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plans-grid .path-step button { align-items: flex-start; }
+.plans-grid .path-step .path-num { margin-block-start: 1px; }
+.path-step-sub {
+  font-size: 12px; color: var(--muted); line-height: 1.6;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.plans-grid .path-step.is-current button { border-color: var(--ink); background: var(--paper); }
+.plans-grid .path-step.is-current .path-num { background: var(--solid-bg); color: var(--solid-fg); }
+.plans-note { margin: 16px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+body.plans-open { overflow: hidden; }
+@media (max-width: 720px) {
+  .plans-modal { padding: 0; }
+  .plans-sheet { width: 100%; height: 100%; max-height: 100%; border-radius: 0; border: 0; padding: 18px 16px 28px; }
+  .plans-grid { grid-template-columns: 1fr; }
+  .plans-sheet-head { gap: 12px; }
+}

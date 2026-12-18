@@ -823,18 +823,13 @@
 
   function pathHero() {
     var cta = document.getElementById('path-cta');
-    var vids = document.getElementById('videos-cta');
-    if (!cta || !vids) return;
+    var plans = document.getElementById('plans-cta');
+    if (!cta) return;
     var st = pathRead();
     var finished = st.done.length >= PATH.length;
-    if (finished) {
-      cta.hidden = true;
-      vids.className = 'btn btn-solid';
-    } else {
-      cta.hidden = false;
-      vids.className = 'btn btn-outline';
-      cta.textContent = st.seen ? 'كمّل مسارك · ' + (st.i + 1) + '/' + PATH.length : 'ابدأ من الصفر';
-    }
+    cta.hidden = finished;
+    cta.textContent = 'ابدأ من الصفر';
+    if (plans) plans.className = finished ? 'btn btn-solid' : 'btn btn-outline';
   }
 
   function pathRender() {
@@ -1043,6 +1038,110 @@
   }
   pathRender();
   pathHero();
+
+  /* ---------------- خطط الاستثمار ---------------- */
+  var PLANS = [
+    { amount: 'استثمار 100 جنيه', id: 'QJXJNJxy2Uc' },
+    { amount: 'استثمار 500 جنيه', id: '3Mq8PfaPmRc' },
+    { amount: 'استثمار 1000 جنيه', id: 'i3KjWnqGYJA' },
+    { amount: 'استثمار 100 ألف', id: 'X5vAcy3fti8' }
+  ];
+  var plansLastFocus = null;
+
+  function plansClear() {
+    Array.prototype.forEach.call(document.querySelectorAll('#plans-grid .path-step'), function (el) {
+      el.className = el.className.replace(/\s*is-current/g, '');
+    });
+    var player = document.getElementById('plans-player');
+    if (player) { player.textContent = ''; player.hidden = true; }
+  }
+
+  function plansPlay(item, card, player) {
+    if (!player) return;
+    var v = videoInfo(item.id);
+    player.textContent = '';
+    var ifr = document.createElement('iframe');
+    ifr.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+    ifr.title = v.t || item.amount;
+    ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    ifr.allowFullscreen = true;
+    ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    player.appendChild(ifr);
+    player.hidden = false;
+    Array.prototype.forEach.call(document.querySelectorAll('#plans-grid .path-step'), function (el) {
+      el.className = el.className.replace(/\s*is-current/g, '');
+    });
+    if (card) card.className += ' is-current';
+  }
+
+  function plansRender() {
+    var grid = document.getElementById('plans-grid');
+    var player = document.getElementById('plans-player');
+    if (!grid) return;
+    grid.textContent = '';
+    PLANS.forEach(function (item, k) {
+      var v = videoInfo(item.id);
+      var li = document.createElement('li');
+      li.className = 'path-step';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'شغّل ' + item.amount + ': ' + (v.t || ''));
+      var num = document.createElement('span');
+      num.className = 'path-num';
+      num.textContent = String(k + 1);
+      var body = document.createElement('span');
+      body.className = 'path-step-body';
+      var tt = document.createElement('span');
+      tt.className = 'path-step-title';
+      tt.textContent = item.amount;
+      var sub = document.createElement('span');
+      sub.className = 'path-step-sub';
+      sub.textContent = v.t || '';
+      var mm = document.createElement('span');
+      mm.className = 'path-step-meta';
+      mm.textContent = [v.d, v.v ? fmtViews(v.v) : ''].filter(Boolean).join(' · ');
+      body.appendChild(tt);
+      body.appendChild(sub);
+      body.appendChild(mm);
+      btn.appendChild(num);
+      btn.appendChild(body);
+      btn.addEventListener('click', function () { plansPlay(item, li, player); });
+      li.appendChild(btn);
+      grid.appendChild(li);
+    });
+  }
+
+  function plansOpen() {
+    var modal = document.getElementById('plans-modal');
+    if (!modal) return;
+    plansLastFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.className += ' plans-open';
+    var c = document.getElementById('plans-close');
+    if (c) c.focus();
+  }
+
+  function plansClose() {
+    var modal = document.getElementById('plans-modal');
+    if (!modal) return;
+    modal.hidden = true;
+    document.body.className = document.body.className.replace(/\s*plans-open/g, '');
+    plansClear();
+    if (plansLastFocus && plansLastFocus.focus) plansLastFocus.focus();
+  }
+
+  var plansCta = document.getElementById('plans-cta');
+  if (plansCta) plansCta.addEventListener('click', plansOpen);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-plans-close]'), function (el) {
+    el.addEventListener('click', plansClose);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      var m = document.getElementById('plans-modal');
+      if (m && !m.hidden) plansClose();
+    }
+  });
+  plansRender();
 
   updateFilterNav();
   renderVideos(true);
