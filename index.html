@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="assets/img/logo-mark.png">
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=10">
+<link rel="stylesheet" href="assets/css/style.css?v=11">
 <script>
 (function () {
   try {
@@ -108,6 +108,11 @@
 
   <section class="hero">
     <div class="wrap hero-inner">
+      <div class="hero-search">
+        <svg class="hero-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.1 16.1 20.5 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <label class="sr-only" for="q-hero">بحث</label>
+        <input id="q-hero" type="search" placeholder="بحث.." autocomplete="off">
+      </div>
       <div class="hero-copy">
         <p class="eyebrow">استثمار وبورصة بالعربي</p>
         <h1>مستر ألفا</h1>
@@ -128,13 +133,12 @@
         </dl>
       </div>
       <div class="hero-visual">
-      <div class="hero-search">
-        <svg class="hero-search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.1 16.1 20.5 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <label class="sr-only" for="q-hero">بحث</label>
-        <input id="q-hero" type="search" placeholder="بحث.." autocomplete="off">
-      </div>
       <div class="hero-logo">
-        <img src="assets/img/logo.png" alt="شعار مستر ألفا" width="672" height="764">
+        <picture class="logo-wide">
+          <source srcset="assets/img/hero-band.webp" type="image/webp">
+          <img src="assets/img/hero-band.png" alt="شعار مستر ألفا" width="1500" height="640" fetchpriority="high">
+        </picture>
+        <img class="logo-square" src="assets/img/logo.png" alt="شعار مستر ألفا" width="672" height="764">
       </div>
         <ul class="hero-social" aria-label="حسابات مستر ألفا">
           <li>
@@ -566,6 +570,6 @@
 </footer>
 
 <script src="assets/js/videos.js?v=9"></script>
-<script src="assets/js/app.js?v=10"></script>
+<script src="assets/js/app.js?v=11"></script>
 </body>
 </html>
