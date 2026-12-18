@@ -1505,7 +1505,7 @@
     if (!box || cWidget !== null) return;
     if (window.turnstile && window.turnstile.render) {
       try {
-        cWidget = window.turnstile.render(box, { sitekey: CKEY, theme: 'dark', language: 'ar' });
+        cWidget = window.turnstile.render(box, { sitekey: CKEY, theme: 'dark', language: 'ar', appearance: 'interaction-only' });
       } catch (e) { cWidget = null; }
       return;
     }

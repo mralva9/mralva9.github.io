@@ -907,7 +907,8 @@ body.analysis-open { overflow: hidden; }
 .comment-form textarea { min-height: 96px; resize: vertical; line-height: 1.75; }
 .hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .c-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.c-verify { min-height: 74px; display: flex; align-items: center; }
+.c-verify { display: flex; align-items: center; min-height: 0; }
+.c-verify:empty { display: none; }
 .c-send { background: var(--about-fg); color: var(--about-bg); border-color: transparent; }
 .c-send:hover { opacity: .92; transform: translateY(-1px); }
 .c-send[disabled] { opacity: .55; cursor: default; transform: none; }
@@ -936,4 +937,5 @@ body.analysis-open { overflow: hidden; }
   .comment-form { padding: 14px; }
   .c-foot { flex-direction: column; align-items: stretch; gap: 8px; }
   .c-send { width: 100%; }
+  .c-verify { justify-content: flex-start; }
 }
