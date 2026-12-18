@@ -13,6 +13,7 @@
   var CAP = 24;
 
   var state = { cat: 'all', q: '', shown: PAGE, sShown: SPAGE, pShown: PPL, open: null };
+  var shortsExpanded = false;
 
   var el = {
     grid: document.getElementById('grid'),
@@ -457,6 +458,26 @@
   el.more.addEventListener('click', function () { state.shown = filteredVideos().length; renderVideos(false); });
 
   /* ---------------- shorts ---------------- */
+  /* عدد الشورتس اللي بيبان أول مرة بيتحسب من عدد الأعمدة الفعلي،
+     عشان الشبكة تملأ صفوف كاملة وميفضلش فراغ جانب الشورتس. */
+  function shortsPerView() {
+    var g = el.shortsGrid;
+    if (!g) return SPAGE;
+    var cols = window.getComputedStyle(g).gridTemplateColumns || '';
+    var n = cols.trim() ? cols.trim().split(/\s+/).length : 1;
+    if (!n || n < 1) n = 1;
+    return n >= 4 ? n : n * 2;
+  }
+
+  function syncShortsCount() {
+    if (shortsExpanded) return;
+    var n = shortsPerView();
+    if (n !== state.sShown) {
+      state.sShown = n;
+      renderShorts(true);
+    }
+  }
+
   function renderShorts(reset) {
     if (reset) el.shortsGrid.innerHTML = '';
     var start = reset ? 0 : el.shortsGrid.children.length;
@@ -468,7 +489,7 @@
     el.shortsMore.textContent = 'شوف المزيد (' + Math.max(0, SHORTS.length - state.sShown) + ')';
   }
 
-  el.shortsMore.addEventListener('click', function () { state.sShown = SHORTS.length; renderShorts(false); });
+  el.shortsMore.addEventListener('click', function () { shortsExpanded = true; state.sShown = SHORTS.length; renderShorts(false); });
 
   /* ---------------- search ---------------- */
   function group(titleText, items, render) {
@@ -542,6 +563,60 @@
     applySearch();
     el.search.focus();
   });
+
+  /* ---------------- filters scroll arrows ---------------- */
+  var fPrev = document.getElementById('filters-prev');
+  var fNext = document.getElementById('filters-next');
+
+  function updateFilterNav() {
+    if (!el.filters || !fPrev || !fNext) return;
+    var w = el.filters;
+    var over = w.scrollWidth - w.clientWidth > 4;
+    var pos = Math.abs(w.scrollLeft);
+    var max = Math.max(0, w.scrollWidth - w.clientWidth);
+    fPrev.hidden = !over || pos < 2;
+    fNext.hidden = !over || pos > max - 2;
+  }
+
+  function scrollFilters(dir) {
+    if (!el.filters) return;
+    var w = el.filters;
+    var rtl = window.getComputedStyle(w).direction === 'rtl';
+    var amount = Math.max(160, Math.round(w.clientWidth * 0.7));
+    var max = Math.max(0, w.scrollWidth - w.clientWidth);
+    var pos = Math.abs(w.scrollLeft);
+    var next = Math.min(max, Math.max(0, pos + dir * amount));
+    /* في RTL قيمة scrollLeft سالبة، فبنحسب المسافة من البداية وبعدين نطبّقها */
+    w.scrollLeft = rtl ? -next : next;
+    updateFilterNav();
+  }
+
+  if (fPrev) fPrev.addEventListener('click', function () { scrollFilters(-1); });
+  if (fNext) fNext.addEventListener('click', function () { scrollFilters(1); });
+  if (el.filters) {
+    el.filters.addEventListener('scroll', updateFilterNav);
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(updateFilterNav).observe(el.filters); } catch (e) {}
+    }
+  }
+
+  /* ---------------- hero search ---------------- */
+  var heroSearch = document.getElementById('q-hero');
+  if (heroSearch && el.search) {
+    heroSearch.addEventListener('input', function () {
+      el.search.value = heroSearch.value;
+      el.search.dispatchEvent(new Event('input'));
+    });
+    heroSearch.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        el.search.value = heroSearch.value;
+        el.search.dispatchEvent(new Event('input'));
+        var target = document.getElementById('browse');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
 
   /* ---------------- playlists ---------------- */
   var PLSORTED = (function () {
@@ -688,7 +763,9 @@
 
   /* ---------------- init ---------------- */
   buildFilters();
+  updateFilterNav();
   renderVideos(true);
+  state.sShown = shortsPerView();
   renderShorts(true);
   renderPlaylists(true);
   renderQuotes();
@@ -699,4 +776,10 @@
       setTimeout(function () { openPlaylist(pid, true); }, 60);
     }
   }
+
+  var rs;
+  window.addEventListener('resize', function () {
+    clearTimeout(rs);
+    rs = setTimeout(function () { syncShortsCount(); updateFilterNav(); }, 160);
+  });
 })();
