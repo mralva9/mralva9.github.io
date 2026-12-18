@@ -1482,6 +1482,203 @@
   });
   if (ANALYSIS.length) analysisFilter();
 
+  /* ---------------- التعليقات ---------------- */
+  var CAPI = 'https://alva-comments.alva9.workers.dev';
+  var cBox = document.getElementById('comments');
+  var cList = document.getElementById('comment-list');
+  var cMoreWrap = document.getElementById('c-more-wrap');
+  var cMore = document.getElementById('c-more');
+  var cForm = document.getElementById('comment-form');
+  var cMsg = document.getElementById('c-msg');
+  var cName = document.getElementById('c-name');
+  var cBody = document.getElementById('c-body');
+  var cHp = document.getElementById('c-website');
+  var cSend = document.getElementById('c-send');
+  var cEmpty = document.getElementById('c-empty');
+  var cItems = [], cCursor = null, cHasMore = false, cShown = 3, cBusy = false;
+
+  function cHide() { if (cBox) cBox.hidden = true; }
+
+  function cSay(text, kind) {
+    if (!cMsg) return;
+    if (!text) { cMsg.hidden = true; cMsg.textContent = ''; cMsg.className = 'c-msg'; return; }
+    cMsg.textContent = text;
+    cMsg.className = 'c-msg ' + (kind || '');
+    cMsg.hidden = false;
+  }
+
+  function cArabicNum(n) { return String(n); }
+
+  function cPlural(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return cArabicNum(n) + ' ' + few;
+    return cArabicNum(n) + ' ' + many;
+  }
+
+  function cTime(iso) {
+    if (!iso) return '';
+    var t = Date.parse(iso);
+    if (isNaN(t)) return '';
+    var mins = Math.floor((Date.now() - t) / 60000);
+    if (mins < 1) return 'دلوقتي';
+    if (mins < 60) return 'قبل ' + cPlural(mins, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة');
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24) return 'قبل ' + cPlural(hrs, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+    var days = Math.floor(hrs / 24);
+    if (days < 7) return 'قبل ' + cPlural(days, 'يوم', 'يومين', 'أيام', 'يوم');
+    try {
+      return new Date(t).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (e) {
+      return new Date(t).toISOString().slice(0, 10);
+    }
+  }
+
+  function cNode(item) {
+    var li = document.createElement('li');
+    li.className = 'comment';
+    var head = document.createElement('div');
+    head.className = 'comment-head';
+    var nm = document.createElement('span');
+    nm.className = 'comment-name';
+    nm.textContent = (item.name && String(item.name).trim()) || 'زائر';
+    var tm = document.createElement('span');
+    tm.className = 'comment-time';
+    tm.textContent = cTime(item.created_at);
+    head.appendChild(nm);
+    head.appendChild(tm);
+    var bd = document.createElement('p');
+    bd.className = 'comment-body';
+    bd.textContent = String(item.body || '');
+    li.appendChild(head);
+    li.appendChild(bd);
+    return li;
+  }
+
+  function cUpdateMore() {
+    if (!cMoreWrap || !cMore) return;
+    var buffered = Math.max(0, cItems.length - cShown);
+    if (buffered > 0) {
+      cMoreWrap.hidden = false;
+      cMore.textContent = 'شوف المزيد (' + buffered + ')';
+    } else if (cHasMore) {
+      cMoreWrap.hidden = false;
+      cMore.textContent = 'شوف المزيد';
+    } else {
+      cMoreWrap.hidden = true;
+    }
+  }
+
+  function cRender() {
+    if (!cList) return;
+    cList.textContent = '';
+    cItems.slice(0, cShown).forEach(function (it) { cList.appendChild(cNode(it)); });
+    if (cEmpty) cEmpty.hidden = cItems.length > 0;
+    cUpdateMore();
+  }
+
+  function cLoad(cursor, revealMore) {
+    if (!cBox || cBusy) return;
+    cBusy = true;
+    var url = CAPI + '/api/comments?limit=20' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+    fetch(url, { headers: { 'accept': 'application/json' } })
+      .then(function (r) {
+        if (!r.ok) throw new Error('read failed');
+        return r.json();
+      })
+      .then(function (d) {
+        if (!d || !Array.isArray(d.comments)) throw new Error('bad shape');
+        cItems = cItems.concat(d.comments);
+        cCursor = d.next_cursor || null;
+        cHasMore = !!d.has_more;
+        if (revealMore) cShown = Math.min(cItems.length, cShown + 3);
+        cBox.hidden = false;
+        cRender();
+      })
+      .catch(function () { cHide(); })
+      .then(function () { cBusy = false; });
+  }
+
+  if (cMore) {
+    cMore.addEventListener('click', function () {
+      if (cBusy) return;
+      if (cItems.length > cShown) {
+        cShown = Math.min(cItems.length, cShown + 3);
+        cRender();
+        return;
+      }
+      if (cHasMore && cCursor) cLoad(cCursor, true);
+    });
+  }
+
+  function cToken() {
+    try {
+      if (window.turnstile && window.turnstile.getResponse) return window.turnstile.getResponse() || '';
+    } catch (e) { /* ignore */ }
+    return '';
+  }
+
+  function cResetWidget() {
+    try { if (window.turnstile && window.turnstile.reset) window.turnstile.reset(); } catch (e) { /* ignore */ }
+  }
+
+  if (cForm) {
+    cForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (cBusy) return;
+      var name = (cName && cName.value ? cName.value : '').trim();
+      var body = (cBody && cBody.value ? cBody.value : '').trim();
+      if (body.length < 2) { cSay('اكتب تعليق أطول شوية.', 'warn'); if (cBody) cBody.focus(); return; }
+      if (body.length > 2000) { cSay('التعليق أطول من 2000 حرف.', 'warn'); return; }
+      var token = cToken();
+      if (!token) { cSay('استنى ثانية لحد ما التحقق يخلص، وبعدين ابعت تاني.', 'warn'); return; }
+      var payload = { name: name, body: body, turnstile_token: token, website: (cHp && cHp.value) || '' };
+      cBusy = true;
+      if (cSend) cSend.disabled = true;
+      cSay('', null);
+      fetch(CAPI + '/api/comments', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'accept': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, d: d || {} }; });
+        })
+        .then(function (res) {
+          var d = res.d || {};
+          if (res.status === 201 && d.comment) {
+            cItems.unshift(d.comment);
+            if (cShown < 3) cShown = 3;
+            cRender();
+            if (cBody) cBody.value = '';
+            cSay('تم نشر تعليقك. شكرًا!', 'ok');
+          } else if (res.status === 202) {
+            if (cBody) cBody.value = '';
+            cSay(d.message || 'تم استلام تعليقك، هيظهر بعد المراجعة.', 'ok');
+          } else if (res.status === 429) {
+            var secs = Number(d.retry_after_seconds || 0);
+            var wait = secs > 60 ? Math.round(secs / 60) + ' دقيقة' : (secs ? secs + ' ثانية' : 'شوية');
+            cSay('بعت تعليقات كتير في وقت قصير. جرب تاني بعد ' + wait + '.', 'warn');
+          } else if (res.status === 400) {
+            if (d.error === 'too_long') cSay('التعليق أطول من المسموح.', 'warn');
+            else cSay('التعليق مش مناسب للنشر. جرب صياغة تانية.', 'warn');
+          } else if (res.status === 403) {
+            cSay('التحقق من المتصفح فشل. جرب تاني.', 'warn');
+          } else {
+            cSay('حصلت مشكلة، جرب تاني بعد شوية.', 'warn');
+          }
+        })
+        .catch(function () { cSay('حصلت مشكلة في الاتصال، جرب تاني.', 'warn'); })
+        .then(function () {
+          cBusy = false;
+          if (cSend) cSend.disabled = false;
+          cResetWidget();
+        });
+    });
+  }
+
+  cLoad(null, false);
+
   updateFilterNav();
   renderVideos(true);
   state.sShown = shortsPerView();

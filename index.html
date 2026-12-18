@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="assets/img/logo-mark.png">
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=19">
+<link rel="stylesheet" href="assets/css/style.css?v=20">
 <script>
 (function () {
   try {
@@ -575,6 +575,41 @@
         </ul>
       </div>
     </div>
+
+    <div class="wrap">
+      <section class="comments" id="comments" hidden aria-labelledby="comments-title">
+        <div class="comments-head">
+          <h2 id="comments-title">تعليقات</h2>
+          <p>قول رأيك في الفيديوهات، أو اسأل عن حاجة وقفت معاك. الاسم اختياري.</p>
+        </div>
+
+        <form class="comment-form" id="comment-form" novalidate>
+          <div class="c-name-row">
+            <label class="sr-only" for="c-name">اسمك (اختياري)</label>
+            <input class="c-input" id="c-name" name="name" type="text" maxlength="60" placeholder="اسمك (اختياري)" autocomplete="nickname">
+          </div>
+          <label class="sr-only" for="c-body">تعليقك</label>
+          <textarea id="c-body" name="body" rows="3" maxlength="2000" placeholder="اكتب تعليقك هنا .."></textarea>
+          <div class="hp" aria-hidden="true">
+            <label for="c-website">موقعك</label>
+            <input id="c-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="c-verify">
+            <div class="cf-turnstile" id="c-turnstile" data-sitekey="0x4AAAAAAG1RmwTPPCxU0TIZ" data-theme="dark" data-language="ar"></div>
+          </div>
+          <div class="c-foot">
+            <button class="btn c-send" type="submit" id="c-send">ابعت التعليق</button>
+            <p class="c-msg" id="c-msg" role="status" aria-live="polite" hidden></p>
+          </div>
+        </form>
+
+        <ul class="comment-list" id="comment-list"></ul>
+        <p class="c-empty" id="c-empty" hidden>لسه مفيش تعليقات. خليك أول واحد يعلّق.</p>
+        <div class="more-wrap" id="c-more-wrap" hidden>
+          <button class="btn btn-outline" id="c-more" type="button">شوف المزيد</button>
+        </div>
+      </section>
+    </div>
   </section>
 
 </main>
@@ -638,6 +673,7 @@
 
 <script src="assets/js/videos.js?v=10"></script>
 <script src="assets/js/search-index.js?v=2"></script>
-<script src="assets/js/app.js?v=21"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="assets/js/app.js?v=22"></script>
 </body>
 </html>
