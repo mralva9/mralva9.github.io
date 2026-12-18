@@ -767,29 +767,24 @@
   var PATH_KEY = 'alva_path_v1';
   var PATH = [
     {
-      id: '8i8cR0Q8ZII',
-      name: 'يعني إيه استثمار؟ ابدأ من هنا',
-      why: 'أول درس: يعني إيه استثمار وبورصة، وإزاي الفلوس بتكبر مع الوقت.'
-    },
-    {
       id: 'xNLymvAyKZQ',
-      name: 'تبدأ بكام، وتدخل إمتى، وتخرج إمتى',
-      why: 'بعدها الفلوس الحقيقية: تبدأ بمبلغ كام، وإمتى تدخل السوق وإمتى تخرج.'
+      why: 'الدرس الأول، لأنه بيجاوب على أول سؤال: أبدأ بمبلغ كام، وإمتى أدخل وإمتى أخرج؟'
     },
     {
-      id: '6pNmyWFguxQ',
-      name: 'صندوق المؤشر: السوق كله في وثيقة',
-      why: 'هنا الصندوق نفسه: إيه صندوق المؤشر، وإزاي بيوزع فلوسك على السوق كله بدل سهم واحد.'
+      id: 'GTUKLUyZPqM',
+      why: 'بعدها الأدوات: إزاي تسجل على ثاندر وتشتري أول سهم بنفسك، خطوة بخطوة.'
     },
     {
-      id: 'FrtMG7ATun4',
-      name: 'إزاي تختار صندوق من اللي قدامك',
-      why: 'بعدها إزاي تختار: إيه الفرق بين الصناديق، وإيه اللي تاني قبل ما تحط فلوسك.'
+      id: 'i3KjWnqGYJA',
+      why: 'بعد كده أخطاء المبتدئين لما يبدأ بمبلغ صغير، عشان متدفعش تمنها.'
     },
     {
-      id: 'HoWyA7GgD9c',
-      name: 'إزاي تتأكد إن اللي اشتريته بيعمل اللي بيقوله',
-      why: 'آخر درس: إزاي تراجع أرقام الصندوق بنفسك، وتشوف إذا كانت محفظتك فعلاً متنوعة.'
+      id: 'kphB4C1y8so',
+      why: 'بعدها الصورة الكبيرة: إزاي تكسب من البورصة بطريقة صح.'
+    },
+    {
+      id: 'TzdmalVhZms',
+      why: 'آخر درس: لما السوق ينزل تعمل إيه، وإزاي تفكر بدل ما تتحرك بالخوف.'
     }
   ];
   var PATH_IDS = PATH.map(function (x) { return x.id; });
@@ -866,7 +861,7 @@
       var dh = document.createElement('h3');
       dh.textContent = 'خلصت المسار';
       var dp = document.createElement('p');
-      dp.textContent = 'بقيت عارف إيه الصندوق، بتدفع فيه كام، وبتملك إيه، وإزاي تراجع أرقامه بنفسك.';
+      dp.textContent = 'بقيت عارف تبدأ بكام، وإزاي تشتري أول حاجة، وإيه الغلطات اللي تتجنبها، وتعمل إيه لما السوق ينزل.';
       var da = document.createElement('div');
       da.className = 'path-actions';
       var dv = document.createElement('a');
@@ -998,7 +993,7 @@
 
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.setAttribute('aria-label', (isDone ? 'تم: ' : '') + (item.name || ''));
+      btn.setAttribute('aria-label', (isDone ? 'تم: ' : '') + (item.name || info2.t || ''));
 
       var num = document.createElement('span');
       num.className = 'path-num';
