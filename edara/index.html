@@ -476,7 +476,7 @@ function itemState(d,i){
   const manual=localStorage.getItem('edara:st:'+itemKey(d,i));
   if(manual==='done'||manual==='todo') return manual;
   if(i.scheduled) return 'done';                       /* verified published or queued on the platform */
-  if(CONTROLLED.indexOf(i.acct.id)>=0 && i.time) return 'plan';
+  if(CONTROLLED.indexOf(i.acct.id)>=0) return 'plan';   /* mine, due at its time — including the untimed daily story */
   return '';
 }
 function renderToday(){
