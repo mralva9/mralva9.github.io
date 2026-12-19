@@ -2,12 +2,16 @@ name: تحديث الفيديوهات
 
 on:
   schedule:
-    # كل يوم الساعة 6 الصبح UTC (8 الصبح بتوقيت القاهرة)
-    - cron: "0 6 * * *"
+    # كل يوم 12 بالليل بتوقيت القاهرة (10 مساءً UTC)
+    - cron: "0 22 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-videos
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -22,20 +26,39 @@ jobs:
       - name: سحب خلاصة القناة وتحديث البيانات
         run: node scripts/update-videos.mjs
 
+      - name: هل فيه جديد النهاردة؟
+        id: check
+        run: |
+          NEW=$(node -e "try{console.log(require('./.update-result.json').new||0)}catch(e){console.log(0)}")
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+          echo "جديد: $NEW"
+
       - name: بناء فهرس البحث
+        if: steps.check.outputs.new != '0'
         run: node scripts/build-search-index.mjs
 
-      - name: بناء صفحات البحث الثابتة
+      - name: بناء صفحات الفيديو والخريطة
+        if: steps.check.outputs.new != '0'
         run: node scripts/build-seo.mjs
 
       - name: حفظ التغييرات
+        if: steps.check.outputs.new != '0'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data.json data/search-cache.json assets/js/videos.js assets/js/search-index.js assets/thumbs assets/shorts assets/playlists videos sitemap.xml index.html
           if git diff --cached --quiet; then
-            echo "مفيش فيديوهات جديدة"
-          else
-            git commit -m "تحديث تلقائي: فيديوهات جديدة من يوتيوب"
-            git push
+            echo "مفيش تغيير في الملفات"
+            exit 0
           fi
+          MSG=$(node -e "const r=require('./.update-result.json');const p=[];if(r.videos_added)p.push(r.videos_added+' فيديو');if(r.shorts_added)p.push(r.shorts_added+' شورت');console.log('تحديث تلقائي: '+(p.join(' و ')||'محتوى جديد')+' من يوتيوب')")
+          git commit -m "$MSG"
+          for i in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push; then
+              echo "اتنشر على الموقع"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "الدفع فشل بعد 3 محاولات"
+          exit 1
