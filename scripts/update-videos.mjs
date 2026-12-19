@@ -234,6 +234,19 @@ function buildJs(data) {
   return lines.join('\n') + '\n';
 }
 
+/* أرقام القناة (المشتركون والمشاهدات) من صفحة "حول" — بتتحدث مع كل بناء */
+async function fetchChannelStats(handle) {
+  const html = await get('https://www.youtube.com/' + handle + '/about?hl=ar', 2);
+  const subs = (html.match(/"subscriberCountText":"([^"]+)"/) || [])[1] || '';
+  const views = (html.match(/"viewCountText":"([^"]+)"/) || [])[1] || '';
+  const cleanSubs = subs.replace(/\s*مشترك[ًا]*\s*$/, '').trim();
+  const cleanViews = views.replace(/\s*مشاهدة\s*$/, '').replace(/[,\s]/g, '').trim();
+  const okSubs = /^[\d.,]+\s*(ألف|مليون|K|M)?$/i.test(cleanSubs);
+  const okViews = /^\d{3,}$/.test(cleanViews);
+  if (!okSubs || !okViews) throw new Error('أرقام القناة مش مفهومة: ' + subs + ' / ' + views);
+  return { subscribers: cleanSubs, views: cleanViews };
+}
+
 async function main() {
   const data = JSON.parse(await readFile(DATA_FILE, 'utf8'));
 
@@ -383,6 +396,16 @@ async function main() {
     anNote = 'تعذر تحديث قناة تحليل الأسهم، سيبت القديم: ' + e.message;
   }
 
+  // أرقام القناة: لو اتقرأت صح بتتحدث، ولو لأ بنسيب القديم زي ما هو
+  let statsNote = 'أرقام القناة: زي ما هي';
+  try {
+    const st = await fetchChannelStats(HANDLE);
+    data.meta = { ...data.meta, subscribers: st.subscribers, views: st.views };
+    statsNote = `أرقام القناة: ${st.subscribers} مشترك، ${st.views} مشاهدة`;
+  } catch (e) {
+    statsNote = 'أرقام القناة: ' + e.message;
+  }
+
   data.meta = { ...data.meta, joined: '2025' };
   await writeFile(DATA_FILE, JSON.stringify(data, null, 1) + '\n', 'utf8');
   await writeFile(JS_FILE, buildJs(data), 'utf8');
@@ -402,6 +425,7 @@ async function main() {
   console.log(`شورتس: ${data.shorts.length} (جديد ${addedS}, مشاهدة متحدّثة ${touchedS})`);
   console.log(plNote);
   console.log(anNote);
+  console.log(statsNote);
   console.log(newTotal ? `جديد النهاردة: ${newTotal} — هيتنشر` : 'مفيش جديد النهاردة — مفيش نشر');
 }
 
