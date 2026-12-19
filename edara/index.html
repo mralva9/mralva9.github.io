@@ -340,7 +340,7 @@ const ACCOUNTS=[
    url:'https://www.youtube.com/@alva_9',followers:'٢٧',followersN:27,f1:'مشترك',f2:'٦ فيديو',
    slots:[{type:'فيديو طويل',days:[6,1,3],time:'19:00'},{type:'شورت',days:ALL,time:'16:00'}]},
 
-  {id:'fb-old',plat:'فيسبوك',short:'FB',color:'var(--fb)',name:'فيسبوك — محمد هند',handle:'id 61596181362085',
+  {id:'fb-old',plat:'فيسبوك',short:'FB',color:'var(--fb)',name:'فيسبوك — محمد هند',handle:'بروفايل فيسبوك',
    url:'https://www.facebook.com/share/1963pCvRwB',followers:'٧',followersN:7,f1:'متابع',f2:'مرتبط بـ @mr_alva1',
    slots:[{type:'ريلز',days:ALL,time:'15:00'},{type:'ريلز',days:ALL,time:'21:00'},{type:'ستوري',days:ALL,time:'11:00'}]},
 
@@ -348,7 +348,7 @@ const ACCOUNTS=[
    url:'https://www.youtube.com/@Mr_Alva2',followers:'٥',followersN:5,f1:'مشترك',f2:'٧٦ فيديو',
    slots:[{type:'فيديو طويل',days:[2],time:'16:00'},{type:'شورت',days:ALL,time:'19:00'}]},
 
-  {id:'fb-new',plat:'فيسبوك',short:'FB',color:'var(--fb)',name:'فيسبوك — Mohamed Alva',handle:'id 61597734658352',
+  {id:'fb-new',plat:'فيسبوك',short:'FB',color:'var(--fb)',name:'فيسبوك — Mohamed Alva',handle:'بروفايل فيسبوك',
    url:'https://www.facebook.com/profile.php?id=61597734658352',followers:'١',followersN:1,f1:'متابع',f2:'٢ بوست',
    slots:[{type:'ريلز',days:ALL,time:'15:00'},{type:'ريلز',days:ALL,time:'21:00'},
           {type:'بوست',days:ALL,time:'12:00'},{type:'بوست',days:ALL,time:'19:00'},{type:'ستوري',days:ALL,time:'22:30'}]},
@@ -447,15 +447,15 @@ function renderToday(){
   const items=itemsFor(today);
   const timed=items.filter(i=>i.time).sort((a,b)=>clock(a.time)-clock(b.time));
   const flex=items.filter(i=>!i.time);
-  const sched=timed.filter(i=>i.scheduled).length;
+  const sched=items.filter(i=>i.scheduled).length;   /* verified-queued items, flexible ones are never verified */
   document.getElementById('hdate').textContent=DAYS[today.getDay()]+' '+ar(today.getDate())+' '+MONTHS[today.getMonth()]+' '+ar(today.getFullYear());
   document.getElementById('hcount').textContent=ar(items.length);
   document.getElementById('t-title').textContent=DAYS[today.getDay()]+' '+ar(today.getDate())+' '+MONTHS[today.getMonth()];
   const accts=new Set(items.map(i=>i.acct.id)).size;
-  document.getElementById('t-sub').textContent=ar(timed.length)+' ميعاد على '+ar(accts)+' حساب'+(flex.length?' + ستوري وقت حر':'')+' — ده اللي شغال النهارده';
+  document.getElementById('t-sub').textContent=ar(items.length)+' ميعاد على '+ar(accts)+' حسابات'+(flex.length?' — منها '+ar(flex.length)+' وقت حر':'')+' — ده اللي شغال النهارده';
   document.getElementById('s-done').textContent=ar(sched);
-  document.getElementById('s-due').textContent=ar(timed.length-sched);
-  document.getElementById('s-all').textContent=ar(timed.length);
+  document.getElementById('s-due').textContent=ar(items.length-sched);
+  document.getElementById('s-all').textContent=ar(items.length);
 
   const groups={};
   timed.forEach(i=>{(groups[i.time]=groups[i.time]||[]).push(i);});
@@ -594,9 +594,10 @@ function renderWeek(){
   dp.innerHTML=days.map(d=>'<div class="dp'+(iso(d)===picked?' on':'')+'" data-d="'+iso(d)+'">'+DAYS[d.getDay()].slice(0,3)+'<small>'+ar(d.getDate())+'</small></div>').join('');
   dp.querySelectorAll('.dp').forEach(el=>el.onclick=()=>{picked=el.dataset.d;renderWeek();});
   const pd=days.find(d=>iso(d)===picked)||days[0];
-  const pitems=itemsFor(pd).filter(i=>i.time).sort((a,b)=>clock(a.time)-clock(b.time));
+  const pall=itemsFor(pd);
+  const pitems=pall.filter(i=>i.time).sort((a,b)=>clock(a.time)-clock(b.time)).concat(pall.filter(i=>!i.time));
   document.getElementById('daydetail').innerHTML=pitems.length?pitems.map(i=>
-    '<div class="bline" style="align-items:flex-start"><span class="t">'+t12(i.time)+'</span>'+
+    '<div class="bline" style="align-items:flex-start"><span class="t">'+(i.time?t12(i.time):'وقت حر')+'</span>'+
     '<span class="x" style="color:var(--cream);font-weight:700">'+i.acct.name+' · '+i.type+'</span>'+
     (i.scheduled?'<span class="t" style="color:var(--mint);font-size:10px;min-width:0">مجدول</span>':'')+'</div>').join('')
     :'<div class="bline"><span class="x">اليوم ده فاضي.</span></div>';
