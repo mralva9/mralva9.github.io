@@ -472,7 +472,8 @@ function renderToday(){
   document.getElementById('hdate').textContent=DAYS[today.getDay()]+' '+ar(today.getDate())+' '+MONTHS[today.getMonth()]+' '+ar(today.getFullYear());
   document.getElementById('hcount').textContent=ar(items.length);
   document.getElementById('t-title').textContent=DAYS[today.getDay()]+' '+ar(today.getDate())+' '+MONTHS[today.getMonth()];
-  const accts=new Set(items.map(i=>i.acct.id)).size;
+  const acctSet=new Set(); items.forEach(i=>(i.accts||[i.acct]).forEach(a=>acctSet.add(a.id)));
+  const accts=acctSet.size;
   document.getElementById('t-sub').textContent=ar(items.length)+' ميعاد على '+ar(accts)+' حسابات'+(flex.length?' — منها '+ar(flex.length)+' وقت حر':'');
   document.getElementById('s-done').textContent=ar(stDone);
   document.getElementById('s-no').textContent=ar(stNo);
@@ -507,13 +508,13 @@ function renderToday(){
     renderToday();
   };
   Object.keys(groups).sort((x,y)=>clock(x)-clock(y)).forEach(t=>{
-    const g=makeCard(t12(t),ar(groups[t].length)+' حساب');
+    const g=makeCard(t12(t),ar(groups[t].reduce((n,i)=>n+(i.accts||[i.acct]).length,0))+' حساب');
     const bars=g.querySelector('.bars');
     groups[t].forEach(i=>bars.appendChild(makeBar(i)));
     tl.appendChild(g);
   });
   if(flex.length){
-    const g=makeCard('وقت حر',ar(flex.length));
+    const g=makeCard('وقت حر',ar(flex.reduce((n,i)=>n+(i.accts||[i.acct]).length,0))+' حساب');
     const bars=g.querySelector('.bars');
     flex.forEach(i=>bars.appendChild(makeBar(i)));
     tl.appendChild(g);
