@@ -9,7 +9,7 @@
  * - sitemap.xml جديد يغطي كل الصفحات.
  * السكربت آمن إنه يتشغل كل يوم: بيقرا data.json بس، ومش بيلمس app.js ولا style.css.
  */
-import { readFile, writeFile, mkdir, copyFile, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, access, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
@@ -197,7 +197,11 @@ function videoPage(v, ctx) {
   const pls = (vidToPlaylists[v.id] || []).map((pid) => playlists.find((p) => p.id === pid)).filter(Boolean);
   const desc = videoDescription(v, cats, pls.map((p) => p.name));
   const canonical = `${SITE}/videos/${v.id}.html`;
-  const thumb = `${SITE}/assets/thumbs/${v.id}.webp`;
+  /* الغلاف: الملف المحلي لو موجود، وإلا صورة يوتيوب نفسها — عشان الفيديو الجديد
+     ما يظهرش بمربع مكسور ولا بصورة مشاركة 404 قبل ما حد يحط صورته في الفولدر. */
+  const thumb = (ctx.thumbs && ctx.thumbs.has(v.id))
+    ? `${SITE}/assets/thumbs/${v.id}.webp`
+    : `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
   const title = `${v.t} | ${SITE_NAME}`;
   const dur = isoDuration(v.d);
 
@@ -288,7 +292,7 @@ ${HEADER}
   <article class="vpage-main">
     <div class="vpage-media">
       <a class="vthumb" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">
-        <img src="/assets/thumbs/${v.id}.webp" alt="غلاف فيديو: ${esc(v.t)}" width="640" height="360" loading="eager" decoding="async">
+        <img src="${thumb}" alt="غلاف فيديو: ${esc(v.t)}" width="640" height="360" loading="eager" decoding="async">
         <span class="vplay" aria-hidden="true"></span>
       </a>
       <a class="btn btn-solid" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">اتفرج عليه على يوتيوب</a>
@@ -448,7 +452,12 @@ async function main() {
 
   const coversMade = await ensureCovers(playlists, videos);
 
-  const ctx = { videos, shorts, playlists, cats, byCat, vidToPlaylists, quotes, people };
+  let thumbs = new Set();
+  try {
+    thumbs = new Set((await readdir(path.join(ROOT, 'assets/thumbs'))).map((f) => f.replace(/\.webp$/, '')));
+  } catch (e) { /* الفولدر مش موجود، كله هيستخدم صور يوتيوب */ }
+
+  const ctx = { videos, shorts, playlists, cats, byCat, vidToPlaylists, quotes, people, thumbs };
 
   // صفحات الفيديوهات
   const dir = path.join(ROOT, 'videos');

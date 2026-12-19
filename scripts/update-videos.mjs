@@ -71,12 +71,61 @@ function unescapeXml(s) {
     .replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 }
 
-async function get(url) {
-  const res = await fetch(url, {
-    headers: { 'user-agent': 'Mozilla/5.0 (compatible; mr-alva-site-updater/1.0)', 'accept-language': 'ar-EG,ar;q=0.9' },
-  });
+/* الطلبات: يوتيوب بيرفض طلبات السيرفرات أحيانًا (503) لو الـUser-Agent شكله بوت،
+   فبنبعت UA بتاع متصفح حقيقي، وبنعيد المحاولة كام مرة بفاصل قبل ما نستسلم. */
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const HEADERS = {
+  'user-agent': UA,
+  'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'accept-language': 'ar-EG,ar;q=0.9,en;q=0.8',
+  'cache-control': 'no-cache',
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function getOnce(url) {
+  const res = await fetch(url, { headers: HEADERS, redirect: 'follow' });
   if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
   return res.text();
+}
+
+async function get(url, tries = 4) {
+  let lastErr;
+  for (let i = 1; i <= tries; i++) {
+    try {
+      return await getOnce(url);
+    } catch (e) {
+      lastErr = e;
+      if (i === tries) break;
+      const wait = [3000, 10000, 25000, 40000][i - 1] || 40000;
+      console.warn('محاولة ' + i + ' فشلت (' + e.message + ') — هستنى ' + Math.round(wait / 1000) + ' ثانية وأعيد');
+      await sleep(wait);
+    }
+  }
+  throw lastErr;
+}
+
+/* خلاصة القناة: لو العنوان الأول رجّع خطأ بنجرب شكل تاني لنفس الخلاصة */
+async function fetchFeed(channelId) {
+  const urls = [
+    'https://www.youtube.com/feeds/videos.xml?channel_id=' + channelId,
+    'https://www.youtube.com/feeds/videos.xml?channel_id=' + channelId + '&hl=ar&gl=EG',
+    'https://m.youtube.com/feeds/videos.xml?channel_id=' + channelId,
+  ];
+  let lastErr;
+  for (const u of urls) {
+    try {
+      return await get(u, 2);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
+/* نتيجة التشغيل: الـworkflow بيقراها عشان يعرف فيه جديد ولا لأ */
+const RESULT_FILE = path.join(ROOT, '.update-result.json');
+async function writeResult(obj) {
+  await writeFile(RESULT_FILE, JSON.stringify({ checked_at: new Date().toISOString(), ...obj }, null, 1) + '\n', 'utf8');
 }
 
 function parseFeed(xml) {
@@ -102,8 +151,8 @@ function parseFeed(xml) {
 }
 
 /* المدة بتتقرأ من صفحة فيديوهات القناة نفسها: شارة المدة جنب كل فيديو */
-async function fetchDurations(ids) {
-  const html = await get(`https://www.youtube.com/${ANALYSIS_HANDLE}/videos?hl=ar&gl=EG`);
+async function fetchDurations(ids, handle = ANALYSIS_HANDLE) {
+  const html = await get(`https://www.youtube.com/${handle}/videos?hl=ar&gl=EG`);
   const out = {};
   for (const id of ids) {
     const at = html.indexOf(id);
@@ -200,19 +249,22 @@ async function main() {
   // ---- RSS: فيديوهات + شورتس
   let feed;
   try {
-    feed = parseFeed(await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`));
+    feed = parseFeed(await fetchFeed(CHANNEL_ID));
   } catch (e) {
     console.error('تعذر تحميل خلاصة RSS، مفيش تغيير:', e.message);
+    await writeResult({ ok: false, new: 0, error: 'RSS: ' + e.message });
     process.exit(1);
   }
   if (!feed.videos.length && !feed.shorts.length) {
     console.error('الخلاصة رجعت فاضية، مفيش تغيير');
+    await writeResult({ ok: false, new: 0, error: 'empty feed' });
     process.exit(1);
   }
 
   const vMap = new Map(data.videos.map((v) => [v.id, v]));
   let addedV = 0;
   let touchedV = 0;
+  const addedVideoIds = [];
   for (const f of feed.videos) {
     const ex = vMap.get(f.id);
     if (ex) {
@@ -223,13 +275,29 @@ async function main() {
     const item = { id: f.id, t: f.title, c: classify(f.title), d: '', v: f.views, l: 0, dt: f.date, r: 1 };
     data.videos.push(item);
     vMap.set(f.id, item);
+    addedVideoIds.push(f.id);
     addedV++;
   }
   data.videos.sort((a, b) => String(b.dt || '').localeCompare(String(a.dt || '')));
 
+  // مدة الفيديوهات الجديدة بس: من شبكة فيديوهات القناة (شارة المدة جنب كل فيديو)
+  let gotLen = 0;
+  if (addedVideoIds.length) {
+    try {
+      const dmap = await fetchDurations(addedVideoIds, HANDLE);
+      for (const id of addedVideoIds) {
+        const v = vMap.get(id);
+        if (v && !v.d && dmap[id]) { v.d = dmap[id]; gotLen++; }
+      }
+    } catch (e) {
+      /* المدة هتتحاول تاني المرة الجاية */
+    }
+  }
+
   const sMap = new Map(data.shorts.map((s) => [s.id, s]));
   let addedS = 0;
   let touchedS = 0;
+  const addedShortIds = [];
   for (const f of feed.shorts) {
     const ex = sMap.get(f.id);
     if (ex) {
@@ -239,6 +307,7 @@ async function main() {
     const item = { id: f.id, t: f.title, v: f.views };
     data.shorts.unshift(item);
     sMap.set(f.id, item);
+    addedShortIds.push(f.id);
     addedS++;
   }
 
@@ -272,7 +341,7 @@ async function main() {
   // ---- قناة تحليل الأسهم: أحدث الفيديوهات + المدة
   let anNote = 'بدون تغيير';
   try {
-    const feedA = parseFeed(await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${ANALYSIS_CHANNEL_ID}`));
+    const feedA = parseFeed(await fetchFeed(ANALYSIS_CHANNEL_ID));
     const allA = feedA.videos.concat(feedA.shorts);
     if (!allA.length) throw new Error('الخلاصة فاضية');
     const prevA = (data.analysis && data.analysis.videos) || [];
@@ -317,10 +386,23 @@ async function main() {
   data.meta = { ...data.meta, joined: '2025' };
   await writeFile(DATA_FILE, JSON.stringify(data, null, 1) + '\n', 'utf8');
   await writeFile(JS_FILE, buildJs(data), 'utf8');
+  const newTotal = addedV + addedS;
+  await writeResult({
+    ok: true,
+    new: newTotal,
+    videos_added: addedV,
+    shorts_added: addedS,
+    new_video_ids: addedVideoIds,
+    new_short_ids: addedShortIds,
+    videos_total: data.videos.length,
+    shorts_total: data.shorts.length,
+    views_updated: touchedV + touchedS,
+  });
   console.log(`فيديوهات: ${data.videos.length} (جديد ${addedV}, مشاهدة متحدّثة ${touchedV})`);
   console.log(`شورتس: ${data.shorts.length} (جديد ${addedS}, مشاهدة متحدّثة ${touchedS})`);
   console.log(plNote);
   console.log(anNote);
+  console.log(newTotal ? `جديد النهاردة: ${newTotal} — هيتنشر` : 'مفيش جديد النهاردة — مفيش نشر');
 }
 
 main().catch((err) => {
