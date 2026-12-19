@@ -228,7 +228,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(10,10,11,.
       <div class="legend">
         <span><i class="dot-s"></i>تم = ضغطت عليه، أو متأكد إنه منشور/مجدول على المنصة</span>
         <span><i class="dot-r"></i>لسه = ضغطت إنه ما اتعملش</span>
-        <span><i class="dot-p"></i>برتقالي = عندي، هيطلع في ميعاده ولسه ما اتأكدش</span>
+        <span><i class="dot-p"></i>برتقالي = عندي، هينزل في ميعاده ولسه ما اتأكدش</span>
       </div>
       <div class="notif"><button class="nbtn" id="nbtn">فعّل التنبيهات</button><div class="nstate" id="nstate"></div></div>
     </div>
@@ -476,7 +476,7 @@ function itemState(d,i){
   const manual=localStorage.getItem('edara:st:'+itemKey(d,i));
   if(manual==='done'||manual==='todo') return manual;
   if(i.scheduled) return 'done';                       /* verified published or queued on the platform */
-  if(CONTROLLED.indexOf(i.acct.id)>=0 && i.time && clock(i.time)>cairoNowMin()) return 'plan';
+  if(CONTROLLED.indexOf(i.acct.id)>=0 && i.time) return 'plan';
   return '';
 }
 function renderToday(){
