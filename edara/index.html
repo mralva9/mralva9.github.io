@@ -230,7 +230,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(8,37,27,.9
     <div class="mxwrap">
       <div class="mx" id="matrix"></div>
       <div class="legend" style="margin-top:9px">
-        <span><i class="dot-s" style="background:var(--gold)"></i>نقطة = اليوم فيه تزاحم (٣ حسابات أو أكتر في نفس الوقت)</span>
+        <span><i class="dot-s" style="background:var(--gold)"></i>نقطة = اليوم فيه تزاحم</span>
         <span><i style="background:none;border:1px dashed var(--dim2);border-radius:3px;width:9px;height:9px"></i>فاضي</span>
       </div>
     </div>
@@ -452,7 +452,7 @@ function renderToday(){
   document.getElementById('hcount').textContent=ar(items.length);
   document.getElementById('t-title').textContent=DAYS[today.getDay()]+' '+ar(today.getDate())+' '+MONTHS[today.getMonth()];
   const accts=new Set(items.map(i=>i.acct.id)).size;
-  document.getElementById('t-sub').textContent=ar(items.length)+' ميعاد على '+ar(accts)+' حساب — ده اللي شغال النهارده';
+  document.getElementById('t-sub').textContent=ar(timed.length)+' ميعاد على '+ar(accts)+' حساب'+(flex.length?' + ستوري وقت حر':'')+' — ده اللي شغال النهارده';
   document.getElementById('s-done').textContent=ar(sched);
   document.getElementById('s-due').textContent=ar(timed.length-sched);
   document.getElementById('s-all').textContent=ar(timed.length);
