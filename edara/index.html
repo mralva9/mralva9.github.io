@@ -189,6 +189,7 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--
 /* lock screen */
 .lock{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 80% at 50% 0%,#141416 0%,#0A0A0B 60%);
   display:grid;place-items:center;padding:24px}
+.lock[hidden]{display:none!important}
 .lockbox{width:100%;max-width:360px;text-align:center}
 .lockmark{width:64px;height:64px;border-radius:18px;background:#F4F4F1;display:grid;place-items:center;margin:0 auto 14px}
 .lockmark img{width:44px}
@@ -665,6 +666,7 @@ if(!DATA){
     try{
       const d=await unlock(code);
       localStorage.setItem('edara:data',JSON.stringify({v:BLOB.slice(0,16),d:d}));
+      lock.hidden=true;
       location.reload();
     }catch(e){
       err.textContent='الكود غلط. جرّب تاني.'; btn.textContent='افتح'; inp.select();
