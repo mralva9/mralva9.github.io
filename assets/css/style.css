@@ -876,6 +876,30 @@ body.plans-open { overflow: hidden; }
   background: var(--accent-soft); color: var(--ink-soft); font-size: 13.5px; line-height: 1.7;
 }
 .analysis-empty[hidden] { display: none; }
+
+/* لو السهم مش على قناة الألفا: بنقولها بصراحة وبنقترح اللي على القناة الكبيرة */
+.analysis-fallback {
+  margin: 0 0 16px; padding: 14px 16px; border-radius: 14px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+.analysis-fallback[hidden] { display: none; }
+.analysis-fallback-note { margin: 0 0 10px; font-size: 13.5px; line-height: 1.75; color: var(--ink-soft); }
+.analysis-fallback-note b { color: var(--ink); font-weight: 600; }
+.analysis-fallback-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.analysis-fallback-list a {
+  display: flex; gap: 12px; align-items: baseline; justify-content: space-between;
+  padding: 10px 12px; border-radius: 10px; text-decoration: none;
+  color: var(--ink); font-size: 13.5px; line-height: 1.65;
+  background: rgba(127, 127, 127, .07);
+  border: 1px solid var(--line);
+  transition: border-color .18s ease, background .18s ease;
+}
+.analysis-fallback-list a:hover { border-color: var(--line-strong); background: rgba(127, 127, 127, .12); }
+.analysis-fallback-list a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.analysis-fallback-list .af-title { flex: 1; }
+.analysis-fallback-list .af-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; direction: ltr; }
 body.analysis-open { overflow: hidden; }
 @media (max-width: 760px) {
   .analysis-modal { padding: 0; }
