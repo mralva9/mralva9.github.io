@@ -834,6 +834,39 @@ body.plans-open { overflow: hidden; }
 .analysis-player[hidden] { display: none; }
 .analysis-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
+/* شورت رأسي: ناخده بالطول بدل ما يبقى صغير في مربع عريض */
+.analysis-player.is-vertical { aspect-ratio: 9 / 16; height: min(66vh, 560px); width: auto; margin-inline: auto; }
+
+/* زرار التكبير على المشغّل */
+.player-expand {
+  position: absolute; inset-block-start: 10px; inset-inline-start: 10px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .3);
+  background: rgba(8, 11, 15, .74); color: #fff;
+  font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: background .18s ease, border-color .18s ease;
+}
+.player-expand:hover { background: rgba(8, 11, 15, .9); border-color: rgba(255, 255, 255, .5); }
+.player-expand:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.player-expand svg { width: 15px; height: 15px; display: block; }
+
+/* التكبير: المشغّل بياخد الشاشة كلها، والزرار نفسه بيبقى «اقفل» */
+.analysis-player.is-expanded {
+  position: fixed; inset: 0; z-index: 130;
+  width: 100%; height: 100%; aspect-ratio: auto; margin: 0;
+  border-radius: 0; background: #000;
+}
+.analysis-player.is-expanded .player-expand {
+  inset-block-start: 14px; inset-inline-start: 14px; font-size: 13.5px; padding: 10px 15px;
+}
+.analysis-player.is-expanded.is-vertical iframe {
+  width: min(100%, calc(100vh * 9 / 16)); height: 100%;
+  inset-inline-start: 50%; transform: translateX(-50%);
+}
+body.player-expanded { overflow: hidden; }
+
 .analysis-grid {
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
