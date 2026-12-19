@@ -887,19 +887,7 @@ body.plans-open { overflow: hidden; }
 .analysis-fallback[hidden] { display: none; }
 .analysis-fallback-note { margin: 0 0 10px; font-size: 13.5px; line-height: 1.75; color: var(--ink-soft); }
 .analysis-fallback-note b { color: var(--ink); font-weight: 600; }
-.analysis-fallback-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.analysis-fallback-list a {
-  display: flex; gap: 12px; align-items: baseline; justify-content: space-between;
-  padding: 10px 12px; border-radius: 10px; text-decoration: none;
-  color: var(--ink); font-size: 13.5px; line-height: 1.65;
-  background: rgba(127, 127, 127, .07);
-  border: 1px solid var(--line);
-  transition: border-color .18s ease, background .18s ease;
-}
-.analysis-fallback-list a:hover { border-color: var(--line-strong); background: rgba(127, 127, 127, .12); }
-.analysis-fallback-list a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.analysis-fallback-list .af-title { flex: 1; }
-.analysis-fallback-list .af-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; direction: ltr; }
+.analysis-fallback-grid { margin: 0; }
 body.analysis-open { overflow: hidden; }
 @media (max-width: 760px) {
   .analysis-modal { padding: 0; }
