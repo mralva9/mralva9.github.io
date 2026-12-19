@@ -485,6 +485,21 @@ async function main() {
   swap('shorts', blocks.shortList);
   swap('playlists', blocks.plList);
   swap('quotes', blocks.quoteCards);
+
+  /* أرقام القناة في الهيرو: بتتكتب من data.meta لو موجودة */
+  const compact = (n) => {
+    const num = Number(String(n).replace(/[,\s]/g, ''));
+    if (!num || Number.isNaN(num)) return '';
+    if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + ' مليون';
+    if (num >= 1000) return Math.round(num / 1000) + ' ألف';
+    return String(num);
+  };
+  const meta = data.meta || {};
+  if (meta.subscribers) {
+    home = home.replace(/(<dt>مشترك<\/dt><dd>)[^<]*(<\/dd>)/, `$1${esc(meta.subscribers)}$2`);
+  }
+  const vc = compact(meta.views);
+  if (vc) home = home.replace(/(<dt>مشاهدة<\/dt><dd>)[^<]*(<\/dd>)/, `$1${esc(vc)}$2`);
   await writeFile(homePath, home, 'utf8');
 
   // sitemap
