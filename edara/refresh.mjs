@@ -80,6 +80,13 @@ const clean = entries
   .filter((e) => { const k = e.a + e.t; if (seen.has(k)) return false; seen.add(k); return true; })
   .sort((x, y) => Date.parse(x.t) - Date.parse(y.t));
 
+// skip the write (and the commit) when nothing new was published
+try {
+  const old = JSON.parse(fs.readFileSync(path.join(root, 'live.json'), 'utf8'));
+  const prev = JSON.parse(dec(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(old.iv) }, key, b64d(old.d))));
+  if (JSON.stringify(prev.e) === JSON.stringify(clean)) { console.error('no change'); process.exit(0); }
+} catch (e) { /* first run or unreadable file: write it */ }
+
 const nIV = crypto.getRandomValues(new Uint8Array(12));
 const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nIV }, key, enc(JSON.stringify({ ts: Date.now(), e: clean })));
 fs.writeFileSync(path.join(root, 'live.json'), JSON.stringify({ iv: b64e(nIV), d: b64e(new Uint8Array(ct)) }));
