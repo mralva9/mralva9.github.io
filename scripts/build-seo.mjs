@@ -500,6 +500,7 @@ async function main() {
   }
   const vc = compact(meta.views);
   if (vc) home = home.replace(/(<dt>مشاهدة<\/dt><dd>)[^<]*(<\/dd>)/, `$1${esc(vc)}$2`);
+  if (videos.length) home = home.replace(/(<dd id="stat-count">)[^<]*(<\/dd>)/, `$1${videos.length}$2`);
   await writeFile(homePath, home, 'utf8');
 
   // sitemap
