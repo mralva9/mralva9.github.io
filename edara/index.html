@@ -230,7 +230,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(8,37,27,.9
     <div class="mxwrap">
       <div class="mx" id="matrix"></div>
       <div class="legend" style="margin-top:9px">
-        <span><i class="dot-s" style="background:var(--gold)"></i>تزاحم: ٣ حسابات أو أكتر</span>
+        <span><i class="dot-s" style="background:var(--gold)"></i>نقطة = اليوم فيه تزاحم (٣ حسابات أو أكتر في نفس الوقت)</span>
         <span><i style="background:none;border:1px dashed var(--dim2);border-radius:3px;width:9px;height:9px"></i>فاضي</span>
       </div>
     </div>
@@ -296,6 +296,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(8,37,27,.9
 const AR='٠١٢٣٤٥٦٧٨٩';
 const ar=s=>String(s).replace(/\d/g,d=>AR[+d]);
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const SHORT=['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function t12(t){const[h,m]=t.split(':').map(Number);const p=h<12?'ص':'م';let hh=h%12;if(hh===0)hh=12;
@@ -379,6 +380,16 @@ function itemsFor(date){ /* returns array of {acct,type,time,end,note} */
 }
 const clock=t=>t.split(':').map(Number).reduce((a,b)=>a*60+b,0);
 
+/* ---------- Cairo clock (schedule is Cairo time, whatever the device says) ---------- */
+function cairoParts(){
+  const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',
+    day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+  const p={}; f.formatToParts(new Date()).forEach(x=>{p[x.type]=x.value;});
+  return {y:+p.year,m:+p.month,d:+p.day,h:(+p.hour)%24,mi:+p.minute};
+}
+function cairoToday(){const c=cairoParts();return new Date(c.y,c.m-1,c.d);}
+function cairoNowMin(){const c=cairoParts();return c.h*60+c.mi;}
+
 /* ---------- countdown ---------- */
 function cdText(m){
   if(m<0)return 'فات';
@@ -401,15 +412,13 @@ function notifState(){
 function scheduleNotifs(){
   timers.forEach(t=>clearTimeout(t)); timers=[];
   if(notifState()!=='granted') return;
-  const now=new Date();
-  const items=itemsFor(new Date(now.getFullYear(),now.getMonth(),now.getDate())).filter(i=>i.time);
-  const base=now.getTime();
+  const nowMin=cairoNowMin();
+  const items=itemsFor(cairoToday()).filter(i=>i.time);
   items.forEach(i=>{
-    const [h,m]=i.time.split(':').map(Number);
-    const at=new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,m,0,0).getTime();
+    const at=clock(i.time);
     const body=i.type+' على '+i.acct.name+' ('+i.acct.handle+')';
-    if(at-30*60000>base) timers.push(setTimeout(()=>fire('بعد نص ساعة: '+i.type,body),at-30*60000-base));
-    if(at>base) timers.push(setTimeout(()=>fire('دلوقتي: '+i.type,body),at-base));
+    if(at-30>nowMin) timers.push(setTimeout(()=>fire('بعد نص ساعة: '+i.type,body),(at-30-nowMin)*60000));
+    if(at>nowMin) timers.push(setTimeout(()=>fire('دلوقتي: '+i.type,body),(at-nowMin)*60000));
   });
 }
 function fire(title,body){
@@ -419,13 +428,13 @@ function renderNotif(){
   const st=notifState();
   const btn=document.getElementById('nbtn'), txt=document.getElementById('nstate');
   if(st==='granted'){ btn.textContent='التنبيهات شغالة'; btn.classList.add('off');
-    txt.innerHTML='هيوصلك تنبيه <b style="color:var(--cream)">قبل كل ميعاد بنص ساعة</b> وفي الميعاد نفسه — بس والتطبيق مفتوح. لو قفلت التاب أو قفلت الموبايل، مفيش تنبيه.'; }
+    txt.innerHTML='هيوصلك تنبيه <b style="color:var(--cream)">قبل كل ميعاد بنص ساعة</b> وفي الميعاد — والتطبيق مفتوح بس.'; }
   else if(st==='denied'){ btn.textContent='المتصفح رافض'; btn.classList.add('off');
     txt.textContent='المتصفح رافض التنبيهات للحتة دي. تقدر تسمح بيها من إعدادات الموقع في المتصفح.'; }
   else if(st==='unsupported'){ btn.textContent='مش متاح'; btn.classList.add('off');
     txt.textContent='المتصفح ده مش بيدعم التنبيهات. العدّاد شغال عادي.'; }
   else { btn.textContent='فعّل التنبيهات'; btn.classList.remove('off');
-    txt.textContent='التنبيهات بتشتغل والتطبيق مفتوح بس. المتصفح مش بيسمح لتطبيق ويب يبعت تنبيه في الخلفية من غير سيرفر — سيبه مفتوح في التاب وهتلاقي التنبيه.'; }
+    txt.textContent='بتشتغل والتطبيق مفتوح بس. المتصفح مش بيسمح بتنبيه في الخلفية من غير سيرفر — سيبه مفتوح في تاب.'; }
 }
 document.getElementById('nbtn').onclick=async()=>{
   if(notifState()==='default'){ try{ await Notification.requestPermission(); }catch(e){} }
@@ -434,7 +443,7 @@ document.getElementById('nbtn').onclick=async()=>{
 
 /* ---------- TODAY ---------- */
 function renderToday(){
-  const now=new Date(); const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const today=cairoToday(); const nowMin=cairoNowMin();
   const items=itemsFor(today);
   const timed=items.filter(i=>i.time).sort((a,b)=>clock(a.time)-clock(b.time));
   const flex=items.filter(i=>!i.time);
@@ -454,14 +463,14 @@ function renderToday(){
   tl.innerHTML='';
   Object.keys(groups).sort((a,b)=>clock(a)-clock(b)).forEach(t=>{
     const g=document.createElement('div'); g.className='tgroup';
-    const past=clock(t)<(now.getHours()*60+now.getMinutes());
+    const past=clock(t)<nowMin;
     g.innerHTML='<div class="thead"><b>'+t12(t)+'</b><span class="cnt">'+ar(groups[t].length)+' حساب</span><div class="ln"></div></div>';
     groups[t].forEach(i=>{
       const key=iso(today)+'|'+i.acct.id+'|'+t+'|'+i.type;
       const done=localStorage.getItem('edara:'+key)==='1';
       const r=document.createElement('div');
       r.className='row'+(done?' done':'')+((past&&!done)?' past':'');
-      const rem=clock(t)-(now.getHours()*60+now.getMinutes());
+      const rem=clock(t)-nowMin;
       r.innerHTML='<div class="plat" style="background:'+i.acct.color+'">'+i.acct.short+'</div>'+
         '<div class="mid"><div class="nm">'+i.acct.name+'</div><div class="cd '+cdCls(rem)+'">'+cdText(rem)+'</div></div>'+
         '<div class="tag">'+i.type+'</div>'+
@@ -488,12 +497,12 @@ function renderToday(){
 
 /* ---------- ACCOUNTS ---------- */
 function nextSlots(a,n){
-  const out=[]; const now=new Date();
+  const out=[]; const t0=cairoToday(); const nowMin=cairoNowMin();
   for(let k=0;k<15&&out.length<n;k++){
-    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k);
+    const d=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()+k);
     a.slots.forEach(s=>{
       if(!s.days.includes(d.getDay())||!s.time)return;
-      if(k===0&&clock(s.time)<=now.getHours()*60+now.getMinutes())return;
+      if(k===0&&clock(s.time)<=nowMin)return;
       out.push({d,time:s.time,type:s.type,note:s.note,end:s.end});
     });
   }
@@ -531,7 +540,7 @@ function renderAccts(){
     d.innerHTML='<div class="atop"><div class="plat" style="background:'+a.color+'">'+a.short+'</div>'+
       '<div style="flex:1;min-width:0"><div class="nm">'+a.name+'</div><div class="hd">'+a.handle+'</div></div></div>'+
       '<div class="figs"><div class="fig"><b>'+a.followers+'</b><span>'+a.f1+'</span></div>'+
-      '<div class="fig" style="flex:1"><b style="font-size:12.5px;font-weight:800">'+a.f2+'</b><span>على الحساب</span></div></div>'+
+      '<div class="fig" style="flex:1"><b style="font-size:12.5px;font-weight:800">'+a.f2+'</b><span>المحتوى</span></div></div>'+
       '<div class="sched">'+schedText(a)+'</div>'+nx;
     box.appendChild(d);
   });
@@ -539,19 +548,25 @@ function renderAccts(){
 
 /* ---------- WEEK ---------- */
 let picked=null;
-function weekStart(){const n=new Date();const d=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+function weekStart(){const n=cairoToday();const d=new Date(n.getFullYear(),n.getMonth(),n.getDate());
   d.setDate(d.getDate()-((d.getDay()+1)%7)); /* Saturday start */ return d;}
 function renderWeek(){
   const start=weekStart(); const days=[...Array(7)].map((_,i)=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+i));
-  const todayISO=iso(new Date());
+  const todayISO=iso(cairoToday());
   const per=days.map(d=>itemsFor(d));
+  /* clash times across accounts, per day */
+  const clashByDay=days.map((d,di)=>{
+    const byTime={};
+    per[di].filter(i=>i.time).forEach(i=>{byTime[i.time]=byTime[i.time]||new Set();byTime[i.time].add(i.acct.id);});
+    return Object.values(byTime).some(s=>s.size>=3);
+  });
   const mx=document.getElementById('matrix');
-  let h='<div class="h"></div>'+days.map(d=>'<div class="h'+(iso(d)===todayISO?' today':'')+'">'+DAYS[d.getDay()].slice(0,3)+'<br>'+ar(d.getDate())+'</div>').join('');
+  let h='<div class="h"></div>'+days.map((d,di)=>'<div class="h'+(iso(d)===todayISO?' today':'')+'">'+SHORT[d.getDay()]+'<br>'+ar(d.getDate())+(clashByDay[di]?'<span style="display:block;width:5px;height:5px;border-radius:50%;background:var(--gold);margin:2px auto 0"></span>':'')+'</div>').join('');
   ACCOUNTS.forEach(a=>{
     h+='<div class="an"><i style="background:'+a.color+'"></i>'+a.name.replace('يوتيوب — ','YT ').replace('إنستجرام — ','IG ').replace('فيسبوك — ','FB ').replace('تيك توك — ','TT ')+'</div>';
     per.forEach((items,di)=>{
       const c=items.filter(i=>i.acct.id===a.id).length;
-      const cl=c>=3?' clash':(c?' has':' zero');
+      const cl=c?' has':' zero';
       h+='<div class="cell'+cl+(iso(days[di])===todayISO?' today':'')+'">'+(c?ar(c):'')+'</div>';
     });
   });
