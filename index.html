@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="assets/img/logo-mark.png">
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/plex-arabic-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/style.css?v=22">
+<link rel="stylesheet" href="assets/css/style.css?v=23">
 <script>
 (function () {
   try {
@@ -665,8 +665,12 @@
         <input id="analysis-q" type="search" placeholder="ابحث عن اسم السهم هنا .." autocomplete="off">
       </div>
       <div class="analysis-player" id="analysis-player" hidden></div>
-      <ul class="analysis-grid" id="analysis-grid"></ul>
+      <div class="analysis-fallback" id="analysis-fallback" hidden>
+        <p class="analysis-fallback-note" id="analysis-fallback-note"></p>
+        <ul class="analysis-fallback-list" id="analysis-fallback-list"></ul>
+      </div>
       <p class="analysis-empty" id="analysis-empty" hidden></p>
+      <ul class="analysis-grid" id="analysis-grid"></ul>
       <p class="analysis-note">الفيديوهات دي تحليل تعليمي لأسهم السوق المصري، مش توصية بشراء أو بيع سهم معيّن.</p>
     </div>
   </div>
@@ -675,6 +679,6 @@
 <script src="assets/js/videos.js?v=10"></script>
 <script src="assets/js/search-index.js?v=2"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="assets/js/app.js?v=24"></script>
+<script src="assets/js/app.js?v=25"></script>
 </body>
 </html>
