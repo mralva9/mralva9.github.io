@@ -33,6 +33,7 @@ jobs:
           echo "new=$NEW" >> "$GITHUB_OUTPUT"
           echo "جديد: $NEW"
 
+      # يوم فيه فيديو جديد: بناء كامل — صفحات، فهرس بحث، سايت ماب، وكل حاجة
       - name: بناء فهرس البحث
         if: steps.check.outputs.new != '0'
         run: node scripts/build-search-index.mjs
@@ -41,17 +42,26 @@ jobs:
         if: steps.check.outputs.new != '0'
         run: node scripts/build-seo.mjs
 
+      # يوم مفيش فيه جديد: أرقام الهيرو بس (مشتركين، مشاهدات، عدد الفيديوهات)
+      - name: تحديث أرقام الهيرو
+        if: steps.check.outputs.new == '0'
+        run: node scripts/update-hero-stats.mjs
+
       - name: حفظ التغييرات
-        if: steps.check.outputs.new != '0'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json data/search-cache.json assets/js/videos.js assets/js/search-index.js assets/thumbs assets/shorts assets/playlists videos sitemap.xml index.html
+          if [ "${{ steps.check.outputs.new }}" != "0" ]; then
+            git add data.json data/search-cache.json assets/js/videos.js assets/js/search-index.js assets/thumbs assets/shorts assets/playlists videos sitemap.xml index.html
+            MSG=$(node -e "const r=require('./.update-result.json');const p=[];if(r.videos_added)p.push(r.videos_added+' فيديو');if(r.shorts_added)p.push(r.shorts_added+' شورت');console.log('تحديث تلقائي: '+(p.join(' و ')||'محتوى جديد')+' من يوتيوب')")
+          else
+            git add index.html
+            MSG="تحديث تلقائي: أرقام القناة"
+          fi
           if git diff --cached --quiet; then
-            echo "مفيش تغيير في الملفات"
+            echo "مفيش تغيير يستاهل النشر"
             exit 0
           fi
-          MSG=$(node -e "const r=require('./.update-result.json');const p=[];if(r.videos_added)p.push(r.videos_added+' فيديو');if(r.shorts_added)p.push(r.shorts_added+' شورت');console.log('تحديث تلقائي: '+(p.join(' و ')||'محتوى جديد')+' من يوتيوب')")
           git commit -m "$MSG"
           for i in 1 2 3; do
             if git pull --rebase --autostash origin main && git push; then
