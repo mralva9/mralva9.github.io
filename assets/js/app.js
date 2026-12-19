@@ -1225,7 +1225,12 @@
       el.className = el.className.replace(/\s*is-current/g, '');
     });
     var player = document.getElementById('plans-player');
-    if (player) { player.textContent = ''; player.hidden = true; }
+    if (player) {
+      player.textContent = '';
+      player.className = 'analysis-player';
+      player.hidden = true;
+      document.body.className = document.body.className.replace(/\s*player-expanded/g, '');
+    }
   }
 
   function plansPlay(item, card, player) {
@@ -1346,10 +1351,34 @@
     });
   }
 
+  /* الشورتس رأسية: بنعرفها من قايمة الشورتس بتاعة الموقع، أو من علم في بيانات القناة */
+  var SHORTS_MAP = {};
+  (window.SHORTS || []).forEach(function (x) { SHORTS_MAP[x.id] = 1; });
+  function analysisVertical(item) {
+    return !!(item && (item.s === 1 || SHORTS_MAP[item.id]));
+  }
+
+  var ICON_EXPAND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5"/></svg>';
+  var ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  function analysisExpand(on) {
+    var player = document.getElementById('analysis-player');
+    if (!player) return;
+    if (on) player.className += ' is-expanded';
+    else player.className = player.className.replace(/\s*is-expanded/g, '');
+    var btn = player.querySelector('.player-expand');
+    if (btn) {
+      btn.innerHTML = (on ? ICON_CLOSE : ICON_EXPAND) + '<span>' + (on ? 'اقفل' : 'كبّر') + '</span>';
+      btn.setAttribute('aria-label', on ? 'اقفل تكبير الفيديو' : 'كبّر الفيديو على قد الشاشة');
+    }
+    document.body.className = document.body.className.replace(/\s*player-expanded/g, '') + (on ? ' player-expanded' : '');
+  }
+
   function analysisPlay(item, card) {
     var player = document.getElementById('analysis-player');
     if (!player) return;
     player.textContent = '';
+    player.className = 'analysis-player' + (analysisVertical(item) ? ' is-vertical' : '');
     var ifr = document.createElement('iframe');
     ifr.src = 'https://www.youtube-nocookie.com/embed/' + item.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
     ifr.title = item.t;
@@ -1357,8 +1386,21 @@
     ifr.allowFullscreen = true;
     ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     player.appendChild(ifr);
+
+    var exp = document.createElement('button');
+    exp.type = 'button';
+    exp.className = 'player-expand';
+    exp.innerHTML = ICON_EXPAND + '<span>كبّر</span>';
+    exp.setAttribute('aria-label', 'كبّر الفيديو على قد الشاشة');
+    exp.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      analysisExpand(player.className.indexOf('is-expanded') < 0);
+    });
+    player.appendChild(exp);
+
     player.hidden = false;
-    Array.prototype.forEach.call(document.querySelectorAll('#analysis-grid .analysis-card'), function (el) {
+    Array.prototype.forEach.call(document.querySelectorAll('#analysis-modal .analysis-card'), function (el) {
       el.className = el.className.replace(/\s*is-current/g, '');
     });
     if (card) card.className += ' is-current';
@@ -1554,6 +1596,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' || e.key === 'Esc') {
       var m = document.getElementById('analysis-modal');
+      var pl = document.getElementById('analysis-player');
+      if (pl && pl.className.indexOf('is-expanded') >= 0) { analysisExpand(false); return; }
       if (m && !m.hidden) analysisClose();
     }
   });
