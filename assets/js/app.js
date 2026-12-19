@@ -1341,7 +1341,7 @@
   function analysisClear() {
     var player = document.getElementById('analysis-player');
     if (player) { player.textContent = ''; player.hidden = true; }
-    Array.prototype.forEach.call(document.querySelectorAll('#analysis-grid .analysis-card'), function (el) {
+    Array.prototype.forEach.call(document.querySelectorAll('#analysis-modal .analysis-card'), function (el) {
       el.className = el.className.replace(/\s*is-current/g, '');
     });
   }
@@ -1365,11 +1365,9 @@
     if (player.scrollIntoView) player.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
-  function analysisRender(list) {
-    var grid = document.getElementById('analysis-grid');
-    if (!grid) return;
-    grid.textContent = '';
-    list.forEach(function (item) {
+  /* كارت واحد للفيديو: صورة + عنوان + بيانات. بيتستخدم في نتايج الألفا
+     وفي اقتراحات القناة الكبيرة، والاتنين بيشتغلوا في نفس المشغّل جوه الموقع. */
+  function analysisCardEl(item) {
       var li = document.createElement('li');
       var btn = document.createElement('button');
       btn.type = 'button';
@@ -1379,13 +1377,18 @@
       var th = document.createElement('span');
       th.className = 'analysis-thumb';
       var img = document.createElement('img');
-      img.src = analysisThumb(item.id);
+      img.src = item.p ? 'assets/thumbs/' + item.id + '.webp' : analysisThumb(item.id);
       img.alt = 'غلاف فيديو: ' + item.t;
       img.loading = 'lazy';
       img.decoding = 'async';
       img.width = 480; img.height = 270;
       img.addEventListener('error', function () {
-        if (img.src.indexOf('hqdefault') < 0) img.src = 'https://i.ytimg.com/vi/' + item.id + '/hqdefault.jpg';
+        if (img.getAttribute('data-fb') !== '1') {
+          img.setAttribute('data-fb', '1');
+          img.src = 'https://i.ytimg.com/vi/' + item.id + '/hqdefault.jpg';
+          return;
+        }
+        img.remove();
       });
       th.appendChild(img);
       if (item.d) {
@@ -1410,7 +1413,15 @@
       btn.appendChild(body);
       btn.addEventListener('click', function () { analysisPlay(item, btn); });
       li.appendChild(btn);
-      grid.appendChild(li);
+      return li;
+  }
+
+  function analysisRender(list) {
+    var grid = document.getElementById('analysis-grid');
+    if (!grid) return;
+    grid.textContent = '';
+    list.forEach(function (item) {
+      grid.appendChild(analysisCardEl(item));
     });
   }
 
@@ -1431,7 +1442,12 @@
     var note = document.getElementById('analysis-fallback-note');
     var list = document.getElementById('analysis-fallback-list');
     if (!box || !note || !list) return false;
-    var pool = VIDEOS.slice();
+    var pool = VIDEOS.map(function (v) {
+      var copy = {};
+      for (var k in v) copy[k] = v[k];
+      copy.p = 1; // ليه صفحة وصورة محلية على الموقع
+      return copy;
+    });
     var seen = {};
     pool.forEach(function (v) { seen[v.id] = 1; });
     Object.keys(EXTRA || {}).forEach(function (id) {
@@ -1456,25 +1472,7 @@
 
     list.textContent = '';
     items.forEach(function (it) {
-      var li = document.createElement('li');
-      var a = document.createElement('a');
-      if (it.x) {
-        a.href = 'https://www.youtube.com/watch?v=' + it.id;
-        a.target = '_blank';
-        a.rel = 'noopener';
-      } else {
-        a.href = '/videos/' + it.id + '.html';
-      }
-      var t = document.createElement('span');
-      t.className = 'af-title';
-      t.textContent = it.t;
-      var m = document.createElement('span');
-      m.className = 'af-meta';
-      m.textContent = [it.d, analysisDate(it.dt)].filter(Boolean).join(' · ');
-      a.appendChild(t);
-      a.appendChild(m);
-      li.appendChild(a);
-      list.appendChild(li);
+      list.appendChild(analysisCardEl(it));
     });
     box.hidden = false;
     return true;
