@@ -452,7 +452,7 @@ function renderToday(){
   document.getElementById('hcount').textContent=ar(items.length);
   document.getElementById('t-title').textContent=DAYS[today.getDay()]+' '+ar(today.getDate())+' '+MONTHS[today.getMonth()];
   const accts=new Set(items.map(i=>i.acct.id)).size;
-  document.getElementById('t-sub').textContent=ar(items.length)+' ميعاد على '+ar(accts)+' حسابات'+(flex.length?' — منها '+ar(flex.length)+' وقت حر':'')+' — ده اللي شغال النهارده';
+  document.getElementById('t-sub').textContent=ar(items.length)+' ميعاد على '+ar(accts)+' حسابات'+(flex.length?' — منها '+ar(flex.length)+' وقت حر':'');
   document.getElementById('s-done').textContent=ar(sched);
   document.getElementById('s-due').textContent=ar(items.length-sched);
   document.getElementById('s-all').textContent=ar(items.length);
