@@ -356,6 +356,9 @@ async function main() {
   try {
     const feedA = parseFeed(await fetchFeed(ANALYSIS_CHANNEL_ID));
     const allA = feedA.videos.concat(feedA.shorts);
+    /* علم الشورت: عشان الموقع يعرف يعرضه بالطول في المشغّل */
+    feedA.shorts.forEach((v) => { v.s = 1; });
+    feedA.videos.forEach((v) => { v.s = 0; });
     if (!allA.length) throw new Error('الخلاصة فاضية');
     const prevA = (data.analysis && data.analysis.videos) || [];
     const prevMap = new Map(prevA.map((v) => [v.id, v]));
@@ -367,7 +370,7 @@ async function main() {
         if (f.date && !ex.dt) ex.dt = f.date;
         merged.push(ex);
       } else {
-        merged.push({ id: f.id, t: f.title, d: '', dt: f.date, v: f.views });
+        merged.push({ id: f.id, t: f.title, d: '', dt: f.date, v: f.views, s: f.s || 0 });
       }
     }
     for (const v of prevA) if (!merged.some((x) => x.id === v.id)) merged.push(v);
