@@ -863,7 +863,7 @@ body.plans-open { overflow: hidden; }
 }
 .analysis-player.is-expanded.is-vertical iframe {
   width: min(100%, calc(100vh * 9 / 16)); height: 100%;
-  inset-inline-start: 50%; transform: translateX(-50%);
+  left: 0; right: 0; margin-inline: auto;
 }
 body.player-expanded { overflow: hidden; }
 
