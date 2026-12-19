@@ -1414,6 +1414,72 @@
     });
   }
 
+  /* لو السهم مش موجود على قناة الألفا: بنقولها بصراحة، وبنعرض أقرب حاجة
+     على القناة الكبيرة (Mr_Alva) كروابط لصفحاتها على الموقع. */
+  function analysisFallbackHide() {
+    var box = document.getElementById('analysis-fallback');
+    if (!box) return;
+    box.hidden = true;
+    var list = document.getElementById('analysis-fallback-list');
+    if (list) list.textContent = '';
+    var note = document.getElementById('analysis-fallback-note');
+    if (note) note.textContent = '';
+  }
+
+  function analysisFallback(q, qt, qn) {
+    var box = document.getElementById('analysis-fallback');
+    var note = document.getElementById('analysis-fallback-note');
+    var list = document.getElementById('analysis-fallback-list');
+    if (!box || !note || !list) return false;
+    var pool = VIDEOS.slice();
+    var seen = {};
+    pool.forEach(function (v) { seen[v.id] = 1; });
+    Object.keys(EXTRA || {}).forEach(function (id) {
+      var e = EXTRA[id];
+      if (!e || !e.t || seen[id]) return;
+      pool.push({ id: id, t: e.t, d: e.d, x: 1 });
+    });
+    var res = rank(pool, qt, qn, 6, 0.12);
+    var items = res.scored ? res.scored.map(function (x) { return x.it; }) : res.items;
+    if (res.scored && qt.length > 1) {
+      var strict = res.scored.filter(function (x) { return x.all; }).map(function (x) { return x.it; });
+      if (strict.length) items = strict;
+    }
+    items = items.slice(0, 4);
+    if (!items.length) { analysisFallbackHide(); return false; }
+
+    note.textContent = '';
+    note.appendChild(document.createTextNode('«' + String(q).trim() + '» لسه مااتغطاش على قناة الألفا. '));
+    var b = document.createElement('b');
+    b.textContent = 'بس عندنا عليه فيديوهات على القناة الكبيرة:';
+    note.appendChild(b);
+
+    list.textContent = '';
+    items.forEach(function (it) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      if (it.x) {
+        a.href = 'https://www.youtube.com/watch?v=' + it.id;
+        a.target = '_blank';
+        a.rel = 'noopener';
+      } else {
+        a.href = '/videos/' + it.id + '.html';
+      }
+      var t = document.createElement('span');
+      t.className = 'af-title';
+      t.textContent = it.t;
+      var m = document.createElement('span');
+      m.className = 'af-meta';
+      m.textContent = [it.d, analysisDate(it.dt)].filter(Boolean).join(' · ');
+      a.appendChild(t);
+      a.appendChild(m);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    box.hidden = false;
+    return true;
+  }
+
   function analysisFilter() {
     var input = document.getElementById('analysis-q');
     var empty = document.getElementById('analysis-empty');
@@ -1424,6 +1490,7 @@
     if (!qt.length) qt = qn ? qn.split(' ') : [];
     if (!qt.length) {
       if (empty) { empty.hidden = true; empty.textContent = ''; }
+      analysisFallbackHide();
       analysisRender(ANALYSIS.slice(0, 3));
       return;
     }
@@ -1433,15 +1500,27 @@
       var strict = res.scored.filter(function (x) { return x.all; }).map(function (x) { return x.it; });
       if (strict.length) list = strict;
     }
-    if (!list.length) {
+    /* تغطية حقيقية على قناة الألفا = نتيجة مطابقة، مش تشابه بعيد */
+    var covered = !!(res.scored && res.scored.length);
+    if (!covered) {
+      var helped = analysisFallback(q, qt, qn);
       if (empty) {
-        empty.hidden = false;
-        empty.textContent = 'مفيش فيديو بالكلمة دي. دي آخر ٣ فيديوهات على القناة.';
+        if (helped) {
+          empty.hidden = false;
+          empty.textContent = 'ودي أقرب فيديوهات على قناة الألفا لحد ما نغطي السهم ده.';
+        } else if (list.length) {
+          empty.hidden = true;
+          empty.textContent = '';
+        } else {
+          empty.hidden = false;
+          empty.textContent = 'مفيش حاجة بالكلمة دي على القناة الكبيرة كمان. دي آخر ٣ فيديوهات على قناة الألفا.';
+        }
       }
-      analysisRender(ANALYSIS.slice(0, 3));
+      analysisRender((list.length ? list : ANALYSIS).slice(0, 3));
       return;
     }
     if (empty) { empty.hidden = true; empty.textContent = ''; }
+    analysisFallbackHide();
     analysisRender(list.slice(0, 9));
   }
 
