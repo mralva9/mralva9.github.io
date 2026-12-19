@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الإدارة</title>
+<meta name="theme-color" content="#08251B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الإدارة">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08251B; --bg2:#0B2E22; --card:#0E3A2C; --card2:#11412F;
+  --line:rgba(243,234,211,.14); --cream:#F3EAD3; --dim:rgba(243,234,211,.60);
+  --dim2:rgba(243,234,211,.40); --gold:#D9B24C; --mint:#5FBF9B;
+  --yt:#D9433B; --tt:#48D6D2; --ig:#E0639A; --fb:#6C9BE8; --tg:#5FC3E8;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--cream)}
+body{font-family:'Cairo',system-ui,'Segoe UI',Tahoma,sans-serif;font-weight:600;
+  font-size:15px;line-height:1.5;padding-bottom:calc(74px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:520px;margin:0 auto;padding:0 14px}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--bg) 72%,rgba(8,37,27,.86));
+  padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+.hrow{display:flex;align-items:center;gap:10px}
+.mark{width:38px;height:38px;border-radius:11px;background:var(--cream);display:grid;place-items:center;flex:0 0 auto}
+.mark img{width:26px;height:auto;display:block}
+.htxt{flex:1;min-width:0}
+.htxt h1{margin:0;font-weight:900;font-size:20px;letter-spacing:-.2px;line-height:1.15}
+.htxt p{margin:2px 0 0;font-size:11.5px;color:var(--dim);font-weight:600}
+.hbadge{flex:0 0 auto;text-align:center;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:5px 10px;min-width:56px}
+.hbadge b{display:block;font-weight:900;font-size:17px;color:var(--gold);line-height:1.1}
+.hbadge span{font-size:9.5px;color:var(--dim);font-weight:700}
+
+/* views */
+.view{display:none;padding-top:8px}
+.view.on{display:block}
+
+/* summary */
+.sum{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:18px;padding:14px;margin-bottom:14px}
+.sum h2{margin:0 0 2px;font-size:17px;font-weight:900}
+.sum .sub{font-size:12px;color:var(--dim);margin:0 0 12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:rgba(8,37,27,.45);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.stat b{display:block;font-size:19px;font-weight:900;line-height:1.15}
+.stat span{font-size:10.5px;color:var(--dim);font-weight:700}
+.stat.g b{color:var(--mint)} .stat.a b{color:var(--gold)} .stat.n b{color:var(--cream)}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:var(--dim);margin:10px 2px 0}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px;vertical-align:1px}
+.dot-s{background:var(--mint)} .dot-d{background:var(--gold)}
+
+/* timeline */
+.tgroup{margin-bottom:14px}
+.thead{display:flex;align-items:center;gap:8px;margin:0 2px 7px}
+.thead b{font-size:15px;font-weight:900;color:var(--gold);letter-spacing:.2px}
+.thead .cnt{font-size:10.5px;color:var(--dim);font-weight:700}
+.thead .ln{flex:1;height:1px;background:var(--line)}
+.row{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);
+  border-radius:13px;padding:9px 11px;margin-bottom:6px;cursor:pointer}
+.row .plat{width:26px;height:26px;border-radius:8px;flex:0 0 auto;display:grid;place-items:center;
+  font-size:10px;font-weight:900;color:#08251B}
+.row .mid{flex:1;min-width:0}
+.row .nm{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .hd{font-size:10.5px;color:var(--dim);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tag{font-size:10.5px;font-weight:800;border-radius:8px;padding:3px 7px;white-space:nowrap;
+  background:rgba(243,234,211,.09);color:var(--cream);flex:0 0 auto}
+.row .st{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.row.done{opacity:.42}
+.row.done .nm{text-decoration:line-through}
+.row.past{opacity:.55}
+
+/* accounts */
+.acct{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:10px}
+.atop{display:flex;align-items:center;gap:10px}
+.atop .plat{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:900;color:#08251B;flex:0 0 auto}
+.atop .nm{font-weight:900;font-size:15.5px;line-height:1.2}
+.atop .hd{font-size:11px;color:var(--dim);font-weight:600;direction:ltr;text-align:right}
+.figs{display:flex;gap:16px;margin:10px 0 8px;padding:9px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fig b{display:block;font-size:15px;font-weight:900;line-height:1.2}
+.fig span{font-size:10px;color:var(--dim);font-weight:700}
+.sched{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.chip{font-size:10.5px;font-weight:800;background:rgba(243,234,211,.08);border:1px solid var(--line);
+  border-radius:8px;padding:3px 7px;color:var(--cream)}
+.chip b{color:var(--gold);font-weight:900}
+.nxt{margin-top:9px}
+.nxt .lbl{font-size:10.5px;color:var(--dim);font-weight:700;margin-bottom:4px}
+.nxt ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.nxt li{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.nxt li .d{color:var(--dim);font-size:11px;min-width:44px}
+.nxt li .t{color:var(--gold);font-weight:900;min-width:52px}
+.nxt li .y{color:var(--cream)}
+
+/* week matrix */
+.mxwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px;margin-bottom:12px}
+.mx{display:grid;grid-template-columns:66px repeat(7,1fr);gap:4px;direction:rtl}
+.mx .h{font-size:9.5px;font-weight:800;color:var(--dim);text-align:center;padding-bottom:2px;line-height:1.2}
+.mx .h.today{color:var(--gold)}
+.mx .an{font-size:9.5px;font-weight:800;display:flex;align-items:center;gap:4px;overflow:hidden;
+  white-space:nowrap;text-overflow:ellipsis;padding-inline-end:2px}
+.mx .an i{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
+.cell{height:26px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-weight:900;
+  border:1px solid var(--line);background:rgba(8,37,27,.4);color:var(--dim2)}
+.cell.has{background:rgba(243,234,211,.10);color:var(--cream);border-color:rgba(243,234,211,.22)}
+.cell.clash{background:var(--gold);color:#08251B;border-color:var(--gold)}
+.cell.zero{border-style:dashed}
+.cell.today{outline:1.5px solid rgba(217,178,76,.55);outline-offset:-1.5px}
+
+.block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:12px}
+.block h3{margin:0 0 8px;font-size:14px;font-weight:900;color:var(--cream)}
+.block h3 span{color:var(--dim);font-size:11px;font-weight:700}
+.blist{display:flex;flex-direction:column;gap:7px}
+.bline{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
+.bline .t{color:var(--gold);font-weight:900;min-width:58px}
+.bline .x{color:var(--dim);font-size:11.5px}
+.daypick{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.daypick::-webkit-scrollbar{display:none}
+.dp{flex:0 0 auto;background:rgba(243,234,211,.06);border:1px solid var(--line);border-radius:10px;
+  padding:6px 9px;font-size:11px;font-weight:800;color:var(--dim);text-align:center;line-height:1.25}
+.dp.on{background:var(--cream);color:#08251B;border-color:var(--cream)}
+.dp small{display:block;font-size:9px;font-weight:700;opacity:.75}
+
+/* telegram */
+.tghero{background:linear-gradient(150deg,#123F52,#0E3A2C);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:12px}
+.tghero h2{margin:0 0 4px;font-size:18px;font-weight:900}
+.tghero p{margin:0;font-size:12px;color:var(--dim)}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px}
+.step .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--gold);
+  color:#08251B;font-size:11px;font-weight:900;margin-inline-end:7px;vertical-align:-5px}
+.step h4{display:inline;font-size:13.5px;font-weight:900;margin:0}
+.step p{margin:7px 0 0;font-size:12.5px;color:rgba(243,234,211,.82);font-weight:600;line-height:1.65}
+.step .meta{margin-top:7px;display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--dim);font-weight:700}
+.step .meta b{color:var(--mint);font-weight:900}
+
+/* countdown + notifications */
+.cd{font-size:10.5px;font-weight:800;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd.soon{color:var(--gold)}
+.cd.now{color:var(--mint)}
+.cd.gone{color:var(--dim2)}
+.notif{display:flex;align-items:center;gap:9px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+.nbtn{background:var(--cream);color:#08251B;border:0;font-family:inherit;font-weight:900;font-size:12px;
+  border-radius:10px;padding:8px 11px;flex:0 0 auto}
+.nbtn.off{background:rgba(243,234,211,.10);color:var(--cream)}
+.nstate{font-size:10.5px;color:var(--dim);font-weight:700;line-height:1.45}
+/* suggestions */
+.adv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:10px}
+.adv .ah{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.adv .ah .plat{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:10.5px;font-weight:900;color:#08251B;flex:0 0 auto}
+.adv .ah .nm{font-weight:900;font-size:14.5px;line-height:1.2}
+.adv .ah .hd{font-size:10.5px;color:var(--dim);font-weight:600;direction:ltr;text-align:right}
+.arow{display:flex;gap:8px;padding:6px 0;border-top:1px solid rgba(243,234,211,.07);font-size:12.5px;font-weight:600;line-height:1.6}
+.arow:first-of-type{border-top:0}
+.arow .k{flex:0 0 auto;font-size:10px;font-weight:900;border-radius:6px;padding:2px 6px;height:19px;
+  background:rgba(243,234,211,.09);color:var(--dim)}
+.arow.ok .k{background:rgba(95,191,155,.18);color:var(--mint)}
+.arow.more .k{background:rgba(217,178,76,.20);color:var(--gold)}
+.arow.stop .k{background:rgba(224,99,154,.16);color:#E0639A}
+.arow.now .k{background:rgba(243,234,211,.16);color:var(--cream)}
+.arow .v{flex:1;min-width:0;color:rgba(243,234,211,.88)}
+footer{text-align:center;font-size:10.5px;color:var(--dim2);padding:16px 0 8px;font-weight:700}
+
+/* nav */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(8,37,27,.94);
+  backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nrow{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.nb{background:none;border:0;color:var(--dim);font-family:inherit;font-weight:800;font-size:11.5px;
+  padding:7px 4px;border-radius:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nb .ic{width:20px;height:20px;border-radius:6px;border:1.6px solid currentColor;position:relative}
+.nb .ic::after{content:'';position:absolute;inset:5px;border-radius:2px;background:currentColor;opacity:.5}
+.nb.on{color:#08251B;background:var(--cream)}
+.nb.on .ic::after{opacity:.9}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hrow">
+    <div class="mark"><img src="mark.png" alt="شعار مستر ألفا"></div>
+    <div class="htxt">
+      <h1>الإدارة</h1>
+      <p id="hdate">—</p>
+    </div>
+    <div class="hbadge"><b id="hcount">٠</b><span>ميعاد النهارده</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ TODAY ============ -->
+  <section class="view on" id="v-today">
+    <div class="sum">
+      <h2 id="t-title">—</h2>
+      <p class="sub" id="t-sub">—</p>
+      <div class="stats">
+        <div class="stat g"><b id="s-done">٠</b><span>مجدول</span></div>
+        <div class="stat a"><b id="s-due">٠</b><span>مطلوب</span></div>
+        <div class="stat n"><b id="s-all">٠</b><span>الإجمالي</span></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot-s"></i>مجدول = متأكدين إنه في الطابور على المنصة</span>
+        <span><i class="dot-d"></i>مطلوب = الدور عليه حسب الخطة</span>
+      </div>
+      <div class="notif"><button class="nbtn" id="nbtn">فعّل التنبيهات</button><div class="nstate" id="nstate"></div></div>
+    </div>
+    <div id="timeline"></div>
+  </section>
+
+  <!-- ============ ACCOUNTS ============ -->
+  <section class="view" id="v-accts">
+    <div class="block" style="padding:11px 13px">
+      <h3>١١ حساب <span>— مرتبين بحجم الجمهور</span></h3>
+      <div class="blist" id="rank"></div>
+    </div>
+    <div id="accts"></div>
+  </section>
+
+  <!-- ============ WEEK ============ -->
+  <section class="view" id="v-week">
+    <div class="mxwrap">
+      <div class="mx" id="matrix"></div>
+      <div class="legend" style="margin-top:9px">
+        <span><i class="dot-s" style="background:var(--gold)"></i>تزاحم: ٣ حسابات أو أكتر</span>
+        <span><i style="background:none;border:1px dashed var(--dim2);border-radius:3px;width:9px;height:9px"></i>فاضي</span>
+      </div>
+    </div>
+    <div class="block">
+      <h3>أوقات التزاحم <span>— كلهم بينزلوا في نفس اللحظة</span></h3>
+      <div class="blist" id="clashes"></div>
+    </div>
+    <div class="block">
+      <h3>الفجوات <span>— أيام مفيش فيها فيديو طويل</span></h3>
+      <div class="blist" id="gaps"></div>
+    </div>
+    <div class="block">
+      <h3>تفصيل اليوم <span>— دوس على اليوم</span></h3>
+      <div class="daypick" id="daypick"></div>
+      <div id="daydetail"></div>
+    </div>
+  </section>
+
+  <!-- ============ TELEGRAM ============ -->
+  <section class="view" id="v-tg">
+    <div class="tghero">
+      <h2>خطة تيليجرام</h2>
+      <p>٤٥١ مشترك عندك بالفعل، وده أسهل جمهور توصله. الهدف: ٦٠٠ مشترك في ٤ أسابيع، ونسبة قراءة فوق ٣٠٪ لكل بوست. كل حاجة تحت بتتعمل من الموبايل في دقايق.</p>
+    </div>
+    <div id="tgsteps"></div>
+    <div class="block">
+      <h3>تقيس إيه كل أسبوع</h3>
+      <div class="blist">
+        <div class="bline"><span class="t">القراءة</span><span class="x">عدد المشاهدات ÷ المشتركين. تحت ٢٠٪ يعني البوست اتأخر أو العنوان ضعيف.</span></div>
+        <div class="bline"><span class="t">الإضافات</span><span class="x">كام مشترك جديد دخل من اللينك اللي في آخر كل بوست.</span></div>
+        <div class="bline"><span class="t">الردود</span><span class="x">عدد الردود على سؤال الصباح. ده مؤشر إن الناس صاحية ومهتمة.</span></div>
+        <div class="bline"><span class="t">التحويل</span><span class="x">كام واحد دوس لينك يوتيوب من تيليجرام. ده اللي بيحوّل المشترك لمشاهد.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ADVICE ============ -->
+  <section class="view" id="v-adv">
+    <div class="block" style="padding:12px 13px">
+      <h3>اقتراحات لكل حساب <span>— من أرقام النهارده ومن اللي كل حساب بينشره فعلاً</span></h3>
+      <div style="font-size:11.5px;color:var(--dim);font-weight:600;margin-top:4px">
+        دي نصايح مش أوامر. الجدول اللي انت ظبطته زي ما هو؛ اللي تحت ده اللي أنصح بيه بعد ما شفت الأرقام.
+      </div>
+    </div>
+    <div id="advbox"></div>
+  </section>
+
+  <footer>الإدارة · مستر ألفا · كل المواعيد بتوقيت القاهرة</footer>
+</main>
+
+<nav>
+  <div class="nrow">
+    <button class="nb on" data-v="today"><span class="ic"></span>اليوم</button>
+    <button class="nb" data-v="accts"><span class="ic"></span>الحسابات</button>
+    <button class="nb" data-v="week"><span class="ic"></span>الأسبوع</button>
+    <button class="nb" data-v="tg"><span class="ic"></span>تيليجرام</button>
+    <button class="nb" data-v="adv"><span class="ic"></span>الاقتراحات</button>
+  </div>
+</nav>
+
+<script>
+/* ---------- helpers ---------- */
+const AR='٠١٢٣٤٥٦٧٨٩';
+const ar=s=>String(s).replace(/\d/g,d=>AR[+d]);
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function t12(t){const[h,m]=t.split(':').map(Number);const p=h<12?'ص':'م';let hh=h%12;if(hh===0)hh=12;
+  return ar(hh)+':'+ar(String(m).padStart(2,'0'))+' '+p;}
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m;};
+const ALL=[0,1,2,3,4,5,6];
+
+/* ---------- data ---------- */
+/* status: verified-scheduled slots, read from each platform today */
+const VERIFIED=[
+  {acct:'yt-en',from:'2026-12-19',to:'2026-12-24',time:'19:00',type:'شورت'},
+  {acct:'yt-en',from:'2026-12-22',to:'2026-12-22',time:'16:00',type:'فيديو طويل'},
+  {acct:'tt-small',from:'2026-12-19',to:'2026-12-22',time:'15:00',type:'ريلز'}
+];
+
+const ACCOUNTS=[
+  {id:'tt-big',plat:'تيك توك',short:'TT',color:'var(--tt)',name:'تيك توك — الكبير',handle:'@mr_alva9',
+   url:'https://www.tiktok.com/@mr_alva9',followers:'٣٧٫٢ ألف',followersN:37232,f1:'متابع',f2:'٨٨٥ فيديو · ١٥٥٫١ ألف لايك',
+   slots:[{type:'ريلز',days:ALL,time:'15:00'},{type:'ريلز',days:ALL,time:'21:00'}]},
+
+  {id:'yt-main',plat:'يوتيوب',short:'YT',color:'var(--yt)',name:'يوتيوب — مستر ألفا',handle:'@Mr_Alva',
+   url:'https://www.youtube.com/@Mr_Alva',followers:'٩٫٦٣ ألف',followersN:9630,f1:'مشترك',f2:'٥٩٩ فيديو',
+   slots:[{type:'فيديو طويل',days:[5,2],time:'15:00',end:'17:00',note:'بين ٣ و٥ العصر'},
+          {type:'شورت',days:ALL,time:'20:00'}]},
+
+  {id:'tt-small',plat:'تيك توك',short:'TT',color:'var(--tt)',name:'تيك توك — الصغير',handle:'@mr_alva2',
+   url:'https://www.tiktok.com/@mr_alva2',followers:'٢٫٢ ألف',followersN:2212,f1:'متابع',f2:'٢١ فيديو',
+   slots:[{type:'ريلز',days:ALL,time:'15:00'},
+          {type:'ريلز تحليل',days:[6,1,3],time:'20:00'},
+          {type:'ستوري',days:ALL,time:null}]},
+
+  {id:'tg',plat:'تيليجرام',short:'TG',color:'var(--tg)',name:'تيليجرام',handle:'@mralva9',
+   url:'https://t.me/mralva9',followers:'٤٥١',followersN:451,f1:'مشترك',f2:'قناة الاستثمار',
+   slots:[],note:'مفيش جدول ثابت — الخطة في قسم تيليجرام'},
+
+  {id:'ig-old',plat:'إنستجرام',short:'IG',color:'var(--ig)',name:'إنستجرام — القديم',handle:'@mr_alva1',
+   url:'https://www.instagram.com/mr_alva1/',followers:'١٦٠',followersN:160,f1:'متابع',f2:'١٣٨ بوست',
+   slots:[{type:'ريلز',days:ALL,time:'15:00'},{type:'ريلز',days:ALL,time:'21:00'},{type:'ستوري',days:ALL,time:'11:00'}]},
+
+  {id:'yt-ar9',plat:'يوتيوب',short:'YT',color:'var(--yt)',name:'يوتيوب — الألفا',handle:'@alva_9',
+   url:'https://www.youtube.com/@alva_9',followers:'٢٧',followersN:27,f1:'مشترك',f2:'٦ فيديو',
+   slots:[{type:'فيديو طويل',days:[6,1,3],time:'19:00'},{type:'شورت',days:ALL,time:'16:00'}]},
+
+  {id:'fb-old',plat:'فيسبوك',short:'FB',color:'var(--fb)',name:'فيسبوك — محمد هند',handle:'id 61596181362085',
+   url:'https://www.facebook.com/share/1963pCvRwB',followers:'٧',followersN:7,f1:'متابع',f2:'مرتبط بـ @mr_alva1',
+   slots:[{type:'ريلز',days:ALL,time:'15:00'},{type:'ريلز',days:ALL,time:'21:00'},{type:'ستوري',days:ALL,time:'11:00'}]},
+
+  {id:'yt-en',plat:'يوتيوب',short:'YT',color:'var(--yt)',name:'يوتيوب — Alva Finance',handle:'@Mr_Alva2',
+   url:'https://www.youtube.com/@Mr_Alva2',followers:'٥',followersN:5,f1:'مشترك',f2:'٧٦ فيديو',
+   slots:[{type:'فيديو طويل',days:[2],time:'16:00'},{type:'شورت',days:ALL,time:'19:00'}]},
+
+  {id:'fb-new',plat:'فيسبوك',short:'FB',color:'var(--fb)',name:'فيسبوك — Mohamed Alva',handle:'id 61597734658352',
+   url:'https://www.facebook.com/profile.php?id=61597734658352',followers:'١',followersN:1,f1:'متابع',f2:'٢ بوست',
+   slots:[{type:'ريلز',days:ALL,time:'15:00'},{type:'ريلز',days:ALL,time:'21:00'},
+          {type:'بوست',days:ALL,time:'12:00'},{type:'بوست',days:ALL,time:'19:00'},{type:'ستوري',days:ALL,time:'22:30'}]},
+
+  {id:'ig-new',plat:'إنستجرام',short:'IG',color:'var(--ig)',name:'إنستجرام — الجديد',handle:'@mr_alva7',
+   url:'https://www.instagram.com/mr_alva7/',followers:'٠',followersN:0,f1:'متابع',f2:'١ بوست',
+   slots:[{type:'ريلز',days:ALL,time:'15:00'},{type:'ريلز',days:ALL,time:'21:00'},
+          {type:'بوست',days:ALL,time:'12:00'},{type:'بوست',days:ALL,time:'19:00'},{type:'ستوري',days:ALL,time:'22:30'}]},
+
+  {id:'site',plat:'الموقع',short:'WEB',color:'var(--cream)',name:'الموقع',handle:'mralva9.github.io',
+   url:'https://mralva9.github.io/',followers:'—',followersN:-1,f1:'',f2:'البيت اللي كل حاجة بترجع له',
+   slots:[],note:'مفيش جدول — بيت الحلقات واللينكات'}
+];
+
+const byId=Object.fromEntries(ACCOUNTS.map(a=>[a.id,a]));
+
+/* ---------- expand schedule into dated items ---------- */
+function itemsFor(date){ /* returns array of {acct,type,time,end,note} */
+  const dow=date.getDay(), d=iso(date), out=[];
+  ACCOUNTS.forEach(a=>{
+    a.slots.forEach(s=>{
+      if(!s.days.includes(dow))return;
+      if(s.time===null){ out.push({acct:a,type:s.type,time:null,note:'وقت حر'}); return; }
+      const v=VERIFIED.find(v=>v.acct===a.id&&v.time===s.time&&v.type===s.type&&d>=v.from&&d<=v.to);
+      out.push({acct:a,type:s.type,time:s.time,end:s.end,note:s.note,scheduled:!!v});
+    });
+  });
+  return out;
+}
+const clock=t=>t.split(':').map(Number).reduce((a,b)=>a*60+b,0);
+
+/* ---------- countdown ---------- */
+function cdText(m){
+  if(m<0)return 'فات';
+  if(m<2)return 'دلوقتي';
+  if(m<=15)return 'بعد '+ar(m)+' دقايق';
+  if(m<=30)return 'بعد نص ساعة';
+  if(m<=59)return 'بعد '+ar(m)+' دقيقة';
+  const h=Math.floor(m/60), r=m%60;
+  if(h<24) return r>=10 ? 'بعد '+ar(h)+' س '+ar(r)+' د' : 'بعد '+ar(h)+' ساعة';
+  return 'بعد '+ar(Math.round(h/24))+' يوم';
+}
+function cdCls(m){ if(m<0)return 'gone'; if(m<=30)return 'soon'; if(m<=2)return 'now'; return ''; }
+
+/* ---------- notifications (local, app must be open) ---------- */
+let timers=[];
+function notifState(){
+  if(!('Notification' in window)) return 'unsupported';
+  return Notification.permission; /* default | granted | denied */
+}
+function scheduleNotifs(){
+  timers.forEach(t=>clearTimeout(t)); timers=[];
+  if(notifState()!=='granted') return;
+  const now=new Date();
+  const items=itemsFor(new Date(now.getFullYear(),now.getMonth(),now.getDate())).filter(i=>i.time);
+  const base=now.getTime();
+  items.forEach(i=>{
+    const [h,m]=i.time.split(':').map(Number);
+    const at=new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,m,0,0).getTime();
+    const body=i.type+' على '+i.acct.name+' ('+i.acct.handle+')';
+    if(at-30*60000>base) timers.push(setTimeout(()=>fire('بعد نص ساعة: '+i.type,body),at-30*60000-base));
+    if(at>base) timers.push(setTimeout(()=>fire('دلوقتي: '+i.type,body),at-base));
+  });
+}
+function fire(title,body){
+  try{ new Notification(title,{body:body,icon:'icon-192.png',tag:title+body}); }catch(e){}
+}
+function renderNotif(){
+  const st=notifState();
+  const btn=document.getElementById('nbtn'), txt=document.getElementById('nstate');
+  if(st==='granted'){ btn.textContent='التنبيهات شغالة'; btn.classList.add('off');
+    txt.innerHTML='هيوصلك تنبيه <b style="color:var(--cream)">قبل كل ميعاد بنص ساعة</b> وفي الميعاد نفسه — بس والتطبيق مفتوح. لو قفلت التاب أو قفلت الموبايل، مفيش تنبيه.'; }
+  else if(st==='denied'){ btn.textContent='المتصفح رافض'; btn.classList.add('off');
+    txt.textContent='المتصفح رافض التنبيهات للحتة دي. تقدر تسمح بيها من إعدادات الموقع في المتصفح.'; }
+  else if(st==='unsupported'){ btn.textContent='مش متاح'; btn.classList.add('off');
+    txt.textContent='المتصفح ده مش بيدعم التنبيهات. العدّاد شغال عادي.'; }
+  else { btn.textContent='فعّل التنبيهات'; btn.classList.remove('off');
+    txt.textContent='التنبيهات بتشتغل والتطبيق مفتوح بس. المتصفح مش بيسمح لتطبيق ويب يبعت تنبيه في الخلفية من غير سيرفر — سيبه مفتوح في التاب وهتلاقي التنبيه.'; }
+}
+document.getElementById('nbtn').onclick=async()=>{
+  if(notifState()==='default'){ try{ await Notification.requestPermission(); }catch(e){} }
+  renderNotif(); scheduleNotifs();
+};
+
+/* ---------- TODAY ---------- */
+function renderToday(){
+  const now=new Date(); const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const items=itemsFor(today);
+  const timed=items.filter(i=>i.time).sort((a,b)=>clock(a.time)-clock(b.time));
+  const flex=items.filter(i=>!i.time);
+  const sched=timed.filter(i=>i.scheduled).length;
+  document.getElementById('hdate').textContent=DAYS[today.getDay()]+' '+ar(today.getDate())+' '+MONTHS[today.getMonth()]+' '+ar(today.getFullYear());
+  document.getElementById('hcount').textContent=ar(items.length);
+  document.getElementById('t-title').textContent=DAYS[today.getDay()]+' '+ar(today.getDate())+' '+MONTHS[today.getMonth()];
+  const accts=new Set(items.map(i=>i.acct.id)).size;
+  document.getElementById('t-sub').textContent=ar(items.length)+' ميعاد على '+ar(accts)+' حساب — ده اللي شغال النهارده';
+  document.getElementById('s-done').textContent=ar(sched);
+  document.getElementById('s-due').textContent=ar(timed.length-sched);
+  document.getElementById('s-all').textContent=ar(timed.length);
+
+  const groups={};
+  timed.forEach(i=>{(groups[i.time]=groups[i.time]||[]).push(i);});
+  const tl=document.getElementById('timeline');
+  tl.innerHTML='';
+  Object.keys(groups).sort((a,b)=>clock(a)-clock(b)).forEach(t=>{
+    const g=document.createElement('div'); g.className='tgroup';
+    const past=clock(t)<(now.getHours()*60+now.getMinutes());
+    g.innerHTML='<div class="thead"><b>'+t12(t)+'</b><span class="cnt">'+ar(groups[t].length)+' حساب</span><div class="ln"></div></div>';
+    groups[t].forEach(i=>{
+      const key=iso(today)+'|'+i.acct.id+'|'+t+'|'+i.type;
+      const done=localStorage.getItem('edara:'+key)==='1';
+      const r=document.createElement('div');
+      r.className='row'+(done?' done':'')+((past&&!done)?' past':'');
+      const rem=clock(t)-(now.getHours()*60+now.getMinutes());
+      r.innerHTML='<div class="plat" style="background:'+i.acct.color+'">'+i.acct.short+'</div>'+
+        '<div class="mid"><div class="nm">'+i.acct.name+'</div><div class="cd '+cdCls(rem)+'">'+cdText(rem)+'</div></div>'+
+        '<div class="tag">'+i.type+'</div>'+
+        '<div class="st" style="background:'+(i.scheduled?'var(--mint)':'var(--gold)')+'"></div>';
+      r.onclick=()=>{const k='edara:'+key;localStorage.setItem(k,localStorage.getItem(k)==='1'?'0':'1');renderToday();};
+      g.appendChild(r);
+    });
+    tl.appendChild(g);
+  });
+  renderNotif(); scheduleNotifs();
+  if(flex.length){
+    const g=document.createElement('div'); g.className='tgroup';
+    g.innerHTML='<div class="thead"><b>وقت حر</b><span class="cnt">'+ar(flex.length)+'</span><div class="ln"></div></div>';
+    flex.forEach(i=>{
+      const r=document.createElement('div'); r.className='row';
+      r.innerHTML='<div class="plat" style="background:'+i.acct.color+'">'+i.acct.short+'</div>'+
+        '<div class="mid"><div class="nm">'+i.acct.name+'</div><div class="hd">'+i.acct.handle+'</div></div>'+
+        '<div class="tag">'+i.type+'</div><div class="st" style="background:var(--dim2)"></div>';
+      g.appendChild(r);
+    });
+    tl.appendChild(g);
+  }
+}
+
+/* ---------- ACCOUNTS ---------- */
+function nextSlots(a,n){
+  const out=[]; const now=new Date();
+  for(let k=0;k<15&&out.length<n;k++){
+    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k);
+    a.slots.forEach(s=>{
+      if(!s.days.includes(d.getDay())||!s.time)return;
+      if(k===0&&clock(s.time)<=now.getHours()*60+now.getMinutes())return;
+      out.push({d,time:s.time,type:s.type,note:s.note,end:s.end});
+    });
+  }
+  return out.sort((x,y)=>(x.d-y.d)||(clock(x.time)-clock(y.time))).slice(0,n);
+}
+function schedText(a){
+  if(!a.slots.length)return '<span class="chip">'+a.note+'</span>';
+  return a.slots.map(s=>{
+    let d='كل يوم';
+    if(s.days.length===3&&s.days.includes(6)&&s.days.includes(1)&&s.days.includes(3))d='السبت والاتنين والأربع';
+    else if(s.days.length===3&&s.days.includes(6)&&s.days.includes(1)&&s.days.includes(3))d='السبت والاتنين والأربع';
+    else if(s.days.length===2&&s.days.includes(5)&&s.days.includes(2))d='الجمعة والتلات';
+    else if(s.days.length===1&&s.days[0]===2)d='التلات';
+    const tm=s.time?(s.end?t12(s.time)+' – '+t12(s.end):t12(s.time)):'وقت حر';
+    return '<span class="chip">'+s.type+' · '+d+' · <b>'+tm+'</b></span>';
+  }).join('');
+}
+function renderAccts(){
+  const rank=document.getElementById('rank');
+  rank.innerHTML=ACCOUNTS.filter(a=>a.followersN>=0).sort((a,b)=>b.followersN-a.followersN)
+    .map((a,i)=>'<div class="bline"><span class="t" style="min-width:22px;color:var(--dim)">'+ar(i+1)+'</span>'+
+      '<span class="x" style="color:var(--cream);font-weight:800;flex:1">'+a.name+'</span>'+
+      '<span class="t">'+a.followers+'</span></div>').join('');
+
+  const box=document.getElementById('accts'); box.innerHTML='';
+  ACCOUNTS.forEach(a=>{
+    const d=document.createElement('div'); d.className='acct';
+    let nx='';
+    if(a.slots.length){
+      const ns=nextSlots(a,3);
+      nx='<div class="nxt"><div class="lbl">الجاي</div><ul>'+ns.map(s=>
+        '<li><span class="d">'+DAYS[s.d.getDay()]+' '+ar(s.d.getDate())+'</span>'+
+        '<span class="t">'+t12(s.time)+'</span><span class="y">'+s.type+(s.note?' · '+s.note:'')+'</span></li>').join('')+'</ul></div>';
+    }
+    d.innerHTML='<div class="atop"><div class="plat" style="background:'+a.color+'">'+a.short+'</div>'+
+      '<div style="flex:1;min-width:0"><div class="nm">'+a.name+'</div><div class="hd">'+a.handle+'</div></div></div>'+
+      '<div class="figs"><div class="fig"><b>'+a.followers+'</b><span>'+a.f1+'</span></div>'+
+      '<div class="fig" style="flex:1"><b style="font-size:12.5px;font-weight:800">'+a.f2+'</b><span>على الحساب</span></div></div>'+
+      '<div class="sched">'+schedText(a)+'</div>'+nx;
+    box.appendChild(d);
+  });
+}
+
+/* ---------- WEEK ---------- */
+let picked=null;
+function weekStart(){const n=new Date();const d=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  d.setDate(d.getDate()-((d.getDay()+1)%7)); /* Saturday start */ return d;}
+function renderWeek(){
+  const start=weekStart(); const days=[...Array(7)].map((_,i)=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+i));
+  const todayISO=iso(new Date());
+  const per=days.map(d=>itemsFor(d));
+  const mx=document.getElementById('matrix');
+  let h='<div class="h"></div>'+days.map(d=>'<div class="h'+(iso(d)===todayISO?' today':'')+'">'+DAYS[d.getDay()].slice(0,3)+'<br>'+ar(d.getDate())+'</div>').join('');
+  ACCOUNTS.forEach(a=>{
+    h+='<div class="an"><i style="background:'+a.color+'"></i>'+a.name.replace('يوتيوب — ','YT ').replace('إنستجرام — ','IG ').replace('فيسبوك — ','FB ').replace('تيك توك — ','TT ')+'</div>';
+    per.forEach((items,di)=>{
+      const c=items.filter(i=>i.acct.id===a.id).length;
+      const cl=c>=3?' clash':(c?' has':' zero');
+      h+='<div class="cell'+cl+(iso(days[di])===todayISO?' today':'')+'">'+(c?ar(c):'')+'</div>';
+    });
+  });
+  mx.innerHTML=h;
+
+  /* clashes across accounts per time */
+  const cl={};
+  per.forEach(items=>items.filter(i=>i.time).forEach(i=>{
+    cl[i.time]=cl[i.time]||new Set(); cl[i.time].add(i.acct.id);
+  }));
+  const clashRows=Object.entries(cl).filter(([t,s])=>s.size>=3).sort((a,b)=>b[1].size-a[1].size||clock(a[0])-clock(b[0]));
+  document.getElementById('clashes').innerHTML=clashRows.length?clashRows.map(([t,s])=>
+    '<div class="bline"><span class="t">'+t12(t)+'</span><span class="x">'+ar(s.size)+' حسابات بينزلوا في نفس اللحظة</span></div>').join('')
+    :'<div class="bline"><span class="x">مفيش تزاحم كبير الأسبوع ده.</span></div>';
+
+  /* gaps: days with no long video */
+  const gapDays=days.filter((d,i)=>!per[i].some(x=>x.type==='فيديو طويل'));
+  document.getElementById('gaps').innerHTML=gapDays.length?gapDays.map(d=>
+    '<div class="bline"><span class="t">'+DAYS[d.getDay()]+'</span><span class="x">مفيش فيديو طويل على أي قناة</span></div>').join('')
+    :'<div class="bline"><span class="x">كل يوم فيه فيديو طويل.</span></div>';
+
+  /* day picker */
+  const dp=document.getElementById('daypick');
+  if(!picked)picked=todayISO;
+  dp.innerHTML=days.map(d=>'<div class="dp'+(iso(d)===picked?' on':'')+'" data-d="'+iso(d)+'">'+DAYS[d.getDay()].slice(0,3)+'<small>'+ar(d.getDate())+'</small></div>').join('');
+  dp.querySelectorAll('.dp').forEach(el=>el.onclick=()=>{picked=el.dataset.d;renderWeek();});
+  const pd=days.find(d=>iso(d)===picked)||days[0];
+  const pitems=itemsFor(pd).filter(i=>i.time).sort((a,b)=>clock(a.time)-clock(b.time));
+  document.getElementById('daydetail').innerHTML=pitems.length?pitems.map(i=>
+    '<div class="bline" style="align-items:flex-start"><span class="t">'+t12(i.time)+'</span>'+
+    '<span class="x" style="color:var(--cream);font-weight:700">'+i.acct.name+' · '+i.type+'</span>'+
+    (i.scheduled?'<span class="t" style="color:var(--mint);font-size:10px;min-width:0">مجدول</span>':'')+'</div>').join('')
+    :'<div class="bline"><span class="x">اليوم ده فاضي.</span></div>';
+}
+
+/* ---------- TELEGRAM PLAN ---------- */
+const TG=[
+  {t:'بوست مثبت «ابدأ من هنا»',e:'٥ دقايق، مرة واحدة',w:'ده أول حاجة أي حد جديد بيشوفها. حط فيه ٣ فيديوهاتك الأحسن + لينك الموقع + سطر واحد بيقول القناة بتنشر إيه.',
+   x:'لما حد يدخل القناة يلاقي طريق واضح بدل ما يخرج.'},
+  {t:'سؤال الصباح كل يوم ٩ الصبح',e:'٢ دقيقة يوميًا',w:'بوست سطر واحد: «أنهي حاجة تحب أشرحها النهارده؟» أو سؤال عن سهم في خبر اليوم. رد على أول ٥ ردود بنفسك.',
+   x:'الردود بتخلي القناة تبان حية، وتيليجرام بيبعت إشعار للتفاعل.'},
+  {t:'بوست الفيديو في نفس ساعة النزول',e:'٣ دقايق مع كل فيديو',w:'كل ما فيديو ينزل على يوتيوب، ابعت في تيليجرام ملخص ٥ نقاط + اللينك، في نفس الساعة. مفيش شغل زيادة، انت كاتب السكريبت أصلاً.',
+   x:'ده اللي بيحوّل مشترك تيليجرام لمشاهد يوتيوب، والعكس.'},
+  {t:'حصرية تيليجرام كل خميس',e:'١٠ دقايق أسبوعيًا',w:'رقم أو جدول مش هينزل على أي منصة تانية: أعلى ٥ أسهم في البورصة المصرية الأسبوع ده، أو حركة صندوق. صورة واحدة + ٣ سطور.',
+   x:'دي السبب الوحيد اللي يخلي الناس تفضل مشتركة ومتشوفش القناة على يوتيوب بس.'},
+  {t:'رسالة صوتية أسبوعية بصوتك',e:'٤ دقايق أسبوعيًا',w:'تسجيل واحد قصير، دقيقتين، عن قراءة السوق الأسبوع ده. صوته هو اللي بيميّزه، والناس بتسمع أكتر ما بتقرا.',
+   x:'الصوت بيبني علاقة أسرع من أي بوست مكتوب.'},
+  {t:'استفتاء على الفيديو الجاي',e:'دقيقة واحدة',w:'قبل كل فيديو طويل، اعمل استفتاء بين عنوانين أو موضوعين. اللي يكسب تنزله.',
+   x:'بيضمن إن الفيديو اللي هتعمله الناس عايزاه، وبيعمل تفاعل قبل النشر.'},
+  {t:'لينك تيليجرام في كل وصف وشورت',e:'مرة واحدة، وبعدها تلقائي',w:'حط t.me/mralva9 في أول وصف كل فيديو يوتيوب وفي كومنت مثبت على الشورتس، وضيفه في بايو تيك توك وإنستجرام.',
+   x:'ده المصدر الأساسي للنمو: المشاهد على تيك توك (٣٧ ألف) يتحول لمشترك في تيليجرام.'},
+  {t:'راجع الأرقام كل جمعة',e:'٥ دقايق',w:'شوف أعلى ٣ بوستات في المشاهدات الأسبوع ده، وكرر شكلهم الأسبوع الجاي. ولو بوست تحت ٢٠٪ قراءة، غيّر وقت النشر.',
+   x:'بدل التخمين، كرر اللي اشتغل.'}
+];
+
+/* ---------- suggestions ---------- */
+const ADV=[
+ {acct:'tt-big',rows:[
+   ['ok','شغال','الحجم. ٨٨٥ فيديو يعني عندك عادة نشر يومية، وده اللي وصّل الحساب لـ٣٧ ألف. مفيش حساب تاني عندك قريب من ده.'],
+   ['more','زود','نفس نوع الريل اللي بيعمل مشاهدات: تحليل سهم بأرقام. افتح أعلى ٥ فيديوهات في المشاهدات واعمل ٣ زيهم بنفس الشكل.'],
+   ['stop','وقّف','تنزيل حاجتين في نفس اليوم بنفس الفكرة. النسخة التانية بتاكل مشاهدات الأولى، والأحسن تفرّقهم.'],
+   ['now','الأسبوع ده','حط لينك تيليجرام في البايو + كومنت مثبت على آخر ٥ فيديوهات. ده أكبر مصدر مشتركين لتيليجرام عندك.']]},
+ {acct:'yt-main',rows:[
+   ['ok','شغال','المكتبة: ٥٩٩ فيديو على القناة و١٦٦ منهم مرتبين على الموقع. ده بيجيب زيارات بحث حتى وانت مش بتنزل.'],
+   ['more','زود','الفيديو الطويل يوم الجمعة والتلات بين ٣ و٥. المشكلة مش في الكمية — في الثامبنيل والعنوان: أول ٣٠ ثانية هي اللي بتحدد الفيديو.'],
+   ['stop','وقّف','الشورت اليومي على القناة دي لو مش بيجيب مشتركين. قارن أرقام ٨ شورتس بعد أسبوعين وقرر بالأرقام.'],
+   ['now','الأسبوع ده','قايمة تشغيل «ابدأ من هنا» بـ٥ فيديوهات للمبتدئين، وحطّها أول حاجة في وصف كل فيديو جديد.']]},
+ {acct:'tt-small',rows:[
+   ['ok','شغال','٢٫٢ ألف متابع من ٢١ فيديو — نسبة كويسة، يعني الفيديوهات بتشتغل مع اللي بيشوفها.'],
+   ['more','زود','ريلز التحليل السبت والاتنين والأربع ٨ بالليل. دي الفيديوهات اللي بتبني سمعة «بيحلل»، مش بس ترند.'],
+   ['stop','وقّف','نفس الريل بالظبط على الحسابين. خلي الكبير للترند والصغير للتحليل، وإلا الاتنين هيبانوا نسخة.'],
+   ['now','الأسبوع ده','الستوري اليومي خليه سؤال: «تحب أحلل أنهي سهم بكرة؟» — الردود بتديك مواضيع مجانية.']]},
+ {acct:'yt-en',rows:[
+   ['ok','شغال','الالتزام: ٨ شورتس مجدولة كل يوم ٧ بالليل، وفيديو التلات ٤ العصر مجدول فعلاً على القناة (٢٢ ديسمبر).'],
+   ['more','زود','العنوان والثامبنيل الإنجليزي. ٧٦ فيديو و٥ مشتركين معناها إن المحتوى مش بيوصّل، مش إنه وحش.'],
+   ['stop','وقّف','التنويع. اختار موضوع واحد (صناديق المؤشر والتوزيعات) وكرره — القناة لسه صغيرة على إنها تغطي كل حاجة.'],
+   ['now','الأسبوع ده','شورت واحد يوجّه لسلسلة SPY/VOO/IVV، وحط لينك الفيديو الطويل في أول كومنت.']]},
+ {acct:'ig-old',rows:[
+   ['ok','شغال','الريلز ٣ و٩ والستوري ١١ الصبح — جدول ثابت وده اللي بيبني عادة عند المتابع.'],
+   ['more','زود','الستوري. ١٦٠ متابع بيشوفوا الستوري أكتر من الريل، وبتكلفك صورة واحدة.'],
+   ['stop','وقّف','نشر نفس الريل على فيسبوك وإنستجرام في نفس اللحظة. استخدم زرار المشاركة بدل بوست تاني.'],
+   ['now','الأسبوع ده','سلسلة ٣ ستوريات ورا بعض بتحكي سهم واحد من أول التحليل لآخره.']]},
+ {acct:'ig-new',rows:[
+   ['ok','شغال','الحساب اتعمل واتربط بفيسبوك، وفيه ريل واحد. الحساب نضيف ومفيش عليه قيود.'],
+   ['more','زود','٩ ريلز في ٩ أيام. متعملش محتوى جديد — انقل أحسن ٩ ريلز من تيك توك الكبير.'],
+   ['stop','وقّف','تستنى المتابعين ييجوا لوحدهم. الحساب ٠ متابع، وأول ٣٠ يوم هما اللي بيحددوا.'],
+   ['now','الأسبوع ده','بايو واضح: «مستر ألفا | استثمار وأسهم» + لينك تيليجرام، و٩ ريلز.']]},
+ {acct:'fb-new',rows:[
+   ['ok','شغال','الريلز ٣ و٩ والبوستات ١٢ و٧ والستوري ١٠:٣٠ — ده أعلى إيقاع عندك، ومربوط بإنستجرام الجديد.'],
+   ['more','زود','البوستات المكتوبة. فيسبوك لسه بيوزّع البوستات على الناس أكتر من الريلز.'],
+   ['stop','وقّف','النشر المنفصل لنفس المحتوى. البوست المفروض يتعمل مرة واحدة ويتشارك.'],
+   ['now','الأسبوع ده','بوست واحد فيه لينك تيليجرام + سبب المتابعة، وثبّته على البروفايل.']]},
+ {acct:'fb-old',rows:[
+   ['ok','شغال','الربط بـ@mr_alva1، والجدول ماشي (ريلز ٣ و٩ وستوري ١١).'],
+   ['more','زود','مفيش. الحساب ده صغير (٧ متابعين) — خليه مرآة للقديم ومتضيّعش عليه وقت.'],
+   ['stop','وقّف','الاستثمار في الحساب ده. الاسم مختلف والجمهور مش هناك.'],
+   ['now','الأسبوع ده','سيب الجدول التلقائي شغال وخلاص.']]},
+ {acct:'yt-ar9',rows:[
+   ['ok','شغال','٦ فيديوهات و٢٧ مشترك — القناة لسه في أولها، والالتزام بدأ.'],
+   ['more','زود','جودة الفيديو الواحد. ٣ فيديوهات في الأسبوع على قناة ٢٧ مشترك بتستهلك وقت أكتر من اللي بتبنيه.'],
+   ['stop','وقّف','الشورت اليومي هنا. الشورت لوحده مش بيبني قناة تحليل؛ الفيديو الطويل هو اللي بيجيب المشترك.'],
+   ['now','الأسبوع ده','ابدأ سلسلة «تحليل سهم في ٥ دقايق» بنفس الشكل كل مرة، وحط أول حلقة في تعليق مثبت على تيك توك الكبير.']]},
+ {acct:'tg',rows:[
+   ['ok','شغال','٤٥١ مشترك — أكبر من إنستجرام القديم بـ٣ أضعاف، وده أسهل جمهور توصله.'],
+   ['more','زود','حصرية أسبوعية + سؤال صباح. التفصيل في قسم تيليجرام.'],
+   ['stop','وقّف','البوستات الطويلة المنسوخة من يوتيوب. تيليجرام بيتقري في ٣٠ ثانية.'],
+   ['now','الأسبوع ده','بوست مثبت «ابدأ من هنا» + لينك تيليجرام في كل وصف على يوتيوب.']]},
+ {acct:'site',rows:[
+   ['ok','شغال','١٦٦ فيديو مرتبين على الموقع، والتعليقات شغالة. ده بيجيب زيارات بحث.'],
+   ['more','زود','صفحة «ابدأ من هنا» بـ٥ فيديوهات للمبتدئين + لينك تطبيق الإدارة.'],
+   ['stop','وقّف','مفيش.'],
+   ['now','الأسبوع ده','حط لينك الإدارة في الموقع نفسه عشان توصله من أي جهاز.']]}
+];
+
+/* ---------- boot ---------- */
+document.querySelectorAll('.nb').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nb').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById('v-'+b.dataset.v).classList.add('on');
+  window.scrollTo({top:0,behavior:'instant'});
+});
+document.getElementById('tgsteps').innerHTML=TG.map((s,i)=>
+  '<div class="step"><span class="n">'+ar(i+1)+'</span><h4>'+s.t+'</h4>'+
+  '<p>'+s.w+'</p><div class="meta"><span>الجهد: <b>'+s.e+'</b></span><span>'+s.x+'</span></div></div>').join('');
+
+document.getElementById('advbox').innerHTML=ADV.map(a=>{
+  const ac=byId[a.acct];
+  return '<div class="adv"><div class="ah"><div class="plat" style="background:'+ac.color+'">'+ac.short+'</div>'+
+    '<div style="flex:1;min-width:0"><div class="nm">'+ac.name+'</div><div class="hd">'+ac.handle+' · '+ac.followers+'</div></div></div>'+
+    a.rows.map(r=>'<div class="arow '+r[0]+'"><span class="k">'+r[1]+'</span><span class="v">'+r[2]+'</span></div>').join('')+
+    '</div>';
+}).join('');
+
+renderToday(); renderAccts(); renderWeek();
+setInterval(renderToday,60000);
+</script>
+</body>
+</html>
