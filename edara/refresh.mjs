@@ -1,31 +1,13 @@
 // edara/refresh.mjs
 // Reads the real published state of the accounts we can actually read
-// (YouTube uploads feed + Telegram public preview), encrypts it with the same
-// key as the app, and writes edara/live.json. Run by .github/workflows/edara-live.yml.
+// (YouTube uploads feed + Telegram public preview) and writes edara/live.json.
+// The app has no lock anymore, so live.json is plain JSON.
+// Run by .github/workflows/edara-live.yml.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const KEY = process.env.EDARA_KEY;
-if (!KEY) { console.error('EDARA_KEY is not set'); process.exit(1); }
-
 const root = path.dirname(new URL(import.meta.url).pathname);
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const pick = (re) => (html.match(re) || [])[1];
-const SALT = pick(/SALT="([^"]+)"/);
-const IV = pick(/IV="([^"]+)"/);
-const BLOB = pick(/BLOB="([^"]+)"/);
-const ITER = Number(pick(/ITER=(\d+)/));
-
-const b64d = (b) => { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
-const b64e = (u) => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
-const enc = (t) => new TextEncoder().encode(t);
-const dec = (b) => new TextDecoder().decode(b);
-
-async function deriveKey(code) {
-  const km = await crypto.subtle.importKey('raw', enc(code), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(SALT), iterations: ITER, hash: 'SHA-256' },
-    km, { name: 'AES-GCM', length: 256 }, false, ['decrypt', 'encrypt']);
-}
+const data = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
 
 async function get(url) {
   for (let i = 0; i < 3; i++) {
@@ -46,9 +28,6 @@ async function channelId(handle) {
   const m = page.match(/"externalId":"(UC[A-Za-z0-9_-]{22})"/);
   return m ? m[1] : '';
 }
-
-const key = await deriveKey(KEY);
-const data = JSON.parse(dec(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(IV) }, key, b64d(BLOB))));
 
 const since = Date.now() - 5 * 864e5;
 const entries = [];
@@ -83,11 +62,8 @@ const clean = entries
 // skip the write (and the commit) when nothing new was published
 try {
   const old = JSON.parse(fs.readFileSync(path.join(root, 'live.json'), 'utf8'));
-  const prev = JSON.parse(dec(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(old.iv) }, key, b64d(old.d))));
-  if (JSON.stringify(prev.e) === JSON.stringify(clean)) { console.error('no change'); process.exit(0); }
+  if (JSON.stringify(old.e) === JSON.stringify(clean)) { console.error('no change'); process.exit(0); }
 } catch (e) { /* first run or unreadable file: write it */ }
 
-const nIV = crypto.getRandomValues(new Uint8Array(12));
-const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nIV }, key, enc(JSON.stringify({ ts: Date.now(), e: clean })));
-fs.writeFileSync(path.join(root, 'live.json'), JSON.stringify({ iv: b64e(nIV), d: b64e(new Uint8Array(ct)) }));
+fs.writeFileSync(path.join(root, 'live.json'), JSON.stringify({ ts: Date.now(), e: clean }));
 console.error('wrote live.json with', clean.length, 'published items');

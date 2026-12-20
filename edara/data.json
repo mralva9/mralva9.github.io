@@ -1,0 +1,422 @@
+{
+ "_note": "بيانات تطبيق الإدارة — مفتوحة زي التطبيق نفسه",
+ "VERIFIED": [],
+ "ACCOUNTS": [
+  {
+   "id": "tt-big",
+   "avatar": "avatars/tt-big.png",
+   "logo": "tiktok",
+   "plat": "تيك توك",
+   "short": "TT",
+   "color": "var(--tt)",
+   "name": "تيك توك — الكبير",
+   "handle": "@mr_alva9",
+   "url": "https://www.tiktok.com/@mr_alva9",
+   "followers": "٣٧٫٢ ألف",
+   "followersN": 37232,
+   "f1": "متابع",
+   "f2": "٨٨٥ فيديو · ١٥٥٫١ ألف لايك",
+   "slots": [
+    {
+     "type": "ريلز",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "15:00"
+    },
+    {
+     "type": "ريلز",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "21:00"
+    }
+   ]
+  },
+  {
+   "id": "yt-main",
+   "avatar": "avatars/yt-main.png",
+   "logo": "youtube",
+   "plat": "يوتيوب",
+   "short": "YT",
+   "color": "var(--yt)",
+   "name": "يوتيوب — مستر ألفا",
+   "handle": "@Mr_Alva",
+   "url": "https://www.youtube.com/@Mr_Alva",
+   "followers": "٩٫٦٣ ألف",
+   "followersN": 9630,
+   "f1": "مشترك",
+   "f2": "٥٩٩ فيديو",
+   "slots": [
+    {
+     "type": "فيديو طويل",
+     "days": [
+      2,
+      5
+     ],
+     "time": "15:00",
+     "end": "17:00"
+    },
+    {
+     "type": "شورت",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "20:00"
+    }
+   ]
+  },
+  {
+   "id": "tt-small",
+   "avatar": "avatars/tt-small.png",
+   "logo": "tiktok",
+   "plat": "تيك توك",
+   "short": "TT",
+   "color": "var(--tt)",
+   "name": "تيك توك — الصغير",
+   "handle": "@mr_alva2",
+   "url": "https://www.tiktok.com/@mr_alva2",
+   "followers": "٢٫٢ ألف",
+   "followersN": 2212,
+   "f1": "متابع",
+   "f2": "٢١ فيديو",
+   "slots": [
+    {
+     "type": "ريلز",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "15:00"
+    },
+    {
+     "type": "ريلز تحليل",
+     "days": [
+      6,
+      1,
+      3
+     ],
+     "time": "20:00"
+    },
+    {
+     "type": "ستوري",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": null
+    }
+   ]
+  },
+  {
+   "id": "tg",
+   "avatar": "avatars/tg.png",
+   "logo": "telegram",
+   "plat": "تيليجرام",
+   "short": "TG",
+   "color": "var(--tg)",
+   "name": "تيليجرام",
+   "handle": "@mralva9",
+   "url": "https://t.me/mralva9",
+   "followers": "٤٥١",
+   "followersN": 451,
+   "f1": "مشترك",
+   "f2": "قناة الاستثمار",
+   "slots": [],
+   "note": "مفيش جدول ثابت — الخطة في قسم تيليجرام"
+  },
+  {
+   "id": "ig-old",
+   "avatar": "avatars/ig-old.png",
+   "logo": "instagram",
+   "plat": "إنستجرام",
+   "short": "IG",
+   "color": "var(--ig)",
+   "name": "إنستجرام — القديم",
+   "handle": "@mr_alva1",
+   "url": "https://www.instagram.com/mr_alva1/",
+   "followers": "١٦٠",
+   "followersN": 160,
+   "f1": "متابع",
+   "f2": "١٣٨ بوست",
+   "slots": []
+  },
+  {
+   "id": "yt-ar9",
+   "avatar": "avatars/yt-ar9.png",
+   "logo": "youtube",
+   "plat": "يوتيوب",
+   "short": "YT",
+   "color": "var(--yt)",
+   "name": "يوتيوب — الألفا",
+   "handle": "@alva_9",
+   "url": "https://www.youtube.com/@alva_9",
+   "followers": "٢٧",
+   "followersN": 27,
+   "f1": "مشترك",
+   "f2": "٦ فيديو",
+   "slots": [
+    {
+     "type": "فيديو تحليل",
+     "days": [
+      6,
+      1,
+      3
+     ],
+     "time": "19:00"
+    },
+    {
+     "type": "شورت",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "16:00"
+    }
+   ]
+  },
+  {
+   "id": "fb-old",
+   "avatar": "avatars/fb-old.png",
+   "logo": "facebook",
+   "plat": "فيسبوك",
+   "short": "FB",
+   "color": "var(--fb)",
+   "name": "فيسبوك — محمد هند",
+   "handle": "بروفايل فيسبوك",
+   "url": "https://www.facebook.com/share/1963pCvRwB",
+   "followers": "٧",
+   "followersN": 7,
+   "f1": "متابع",
+   "f2": "مرتبط بـ @mr_alva1",
+   "slots": []
+  },
+  {
+   "id": "yt-en",
+   "avatar": "avatars/yt-en.png",
+   "logo": "youtube",
+   "plat": "يوتيوب",
+   "short": "YT",
+   "color": "var(--yt)",
+   "name": "يوتيوب — Alva Finance",
+   "handle": "@Mr_Alva2",
+   "url": "https://www.youtube.com/@Mr_Alva2",
+   "followers": "٥",
+   "followersN": 5,
+   "f1": "مشترك",
+   "f2": "٧٦ فيديو",
+   "slots": [
+    {
+     "type": "فيديو طويل",
+     "days": [
+      2
+     ],
+     "time": "16:00"
+    },
+    {
+     "type": "شورت",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "19:00"
+    }
+   ]
+  },
+  {
+   "id": "fb-new",
+   "logo": "facebook",
+   "orange": true,
+   "plat": "فيسبوك",
+   "short": "FB",
+   "color": "var(--fb)",
+   "name": "فيسبوك — Mohamed Alva",
+   "handle": "بروفايل فيسبوك",
+   "url": "https://www.facebook.com/profile.php?id=61597734658352",
+   "followers": "١",
+   "followersN": 1,
+   "f1": "متابع",
+   "f2": "٢ بوست",
+   "slots": [
+    {
+     "type": "ريلز",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "15:00"
+    },
+    {
+     "type": "ريلز",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "21:00"
+    },
+    {
+     "type": "بوست",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "12:00"
+    },
+    {
+     "type": "بوست",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "19:00"
+    },
+    {
+     "type": "ستوري",
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "time": "22:30"
+    }
+   ]
+  },
+  {
+   "id": "site",
+   "logo": "web",
+   "plat": "الموقع",
+   "short": "WEB",
+   "color": "var(--cream)",
+   "name": "الموقع",
+   "handle": "mralva9.github.io",
+   "url": "https://mralva9.github.io/",
+   "followers": "—",
+   "followersN": -1,
+   "f1": "",
+   "f2": "البيت اللي كل حاجة بترجع له",
+   "slots": [],
+   "note": "مفيش جدول — بيت الحلقات واللينكات"
+  }
+ ],
+ "GROUPS": [
+  {
+   "id": "oldpair-a",
+   "name": "إنستجرام + فيسبوك القديم",
+   "type": "ريلز",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "time": "15:00",
+   "accts": [
+    "ig-old",
+    "fb-old"
+   ]
+  },
+  {
+   "id": "oldpair-b",
+   "name": "إنستجرام + فيسبوك القديم",
+   "type": "ريلز",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "time": "21:00",
+   "accts": [
+    "ig-old",
+    "fb-old"
+   ]
+  },
+  {
+   "id": "oldpair-p",
+   "name": "إنستجرام + فيسبوك القديم",
+   "type": "منشور أو ستوري",
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "time": "11:00",
+   "accts": [
+    "ig-old",
+    "fb-old"
+   ]
+  }
+ ]
+}
