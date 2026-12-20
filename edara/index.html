@@ -341,7 +341,8 @@ const SCHED={
   'fb-old':[{type:'ريلز',days:ALL,time:'13:00'},{type:'ريلز',days:ALL,time:'21:00',note:'نفس شورت ٨'}],
   'fb-new':[{type:'ريلز',days:ALL,time:'13:00'},{type:'ريلز',days:ALL,time:'21:00',note:'نفس شورت ٨'}],
   'yt-main':[{type:'فيديو طويل',days:[2,5],time:'15:00'},{type:'شورت',days:ALL,time:'20:00'}],
-  'yt-ar9':[{type:'فيديو تحليل',days:[6,1,3],time:'19:00'},{type:'شورت',days:ALL,time:'16:00'}]
+  'yt-ar9':[{type:'فيديو تحليل',days:[6,1,3],time:'19:00'},{type:'شورت',days:ALL,time:'16:00'}],
+  'yt-en':[{type:'فيديو طويل',days:[2,4],time:'15:00'},{type:'شورت',days:ALL,time:'19:00'}]
 };
 function applySched(){
   ACCOUNTS.forEach(a=>{ if(SCHED[a.id]) a.slots=SCHED[a.id].map(s=>({type:s.type,days:s.days.slice(),time:s.time,note:s.note})); });
