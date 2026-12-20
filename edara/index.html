@@ -528,7 +528,7 @@ function nextSlots(a,n){
   }
   return out.sort((x,y)=>(x.d-y.d)||(clock(x.time)-clock(y.time))).slice(0,n);
 }
-const MINE=['fb-new','ig-old','tt-big','tt-small'];   /* الحسابات اللي أنا بمسكها — هي بس اللي تظهر في التاب ده */
+const MINE=['yt-en','fb-new','tt-small'];   /* الحسابات اللي أنا بمسكها — هي بس اللي تظهر في التاب ده */
 function renderAccts(){
   const mine=ACCOUNTS.filter(a=>MINE.indexOf(a.id)>=0);
   const todayItems=itemsFor(cairoToday()).filter(i=>i.acct&&MINE.indexOf(i.acct.id)>=0);
