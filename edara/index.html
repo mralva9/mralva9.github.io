@@ -116,7 +116,22 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--
 .empty{font-size:12px;color:var(--dim);text-align:center;padding:18px 8px}
 
 /* ---------- accounts ---------- */
-.acct{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:10px}
+.acct{background:linear-gradient(165deg,rgba(255,255,255,.085),rgba(255,255,255,.028));
+ border:1px solid var(--line);border-radius:18px;padding:13px;margin-bottom:11px;
+ box-shadow:0 10px 26px rgba(0,0,0,.28)}
+.meta{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.meta div{display:flex;gap:8px;font-size:11px;font-weight:700;align-items:baseline}
+.meta b{color:var(--dim2);font-weight:800;min-width:46px;flex:0 0 auto}
+.meta span{color:var(--cream);word-break:break-all;font-weight:700}
+.meta span.dash{color:var(--dim2)}
+.srows{margin-top:11px;display:flex;flex-direction:column;gap:5px}
+.srow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.045);
+ border:1px solid var(--line);border-radius:11px;padding:7px 9px}
+.srow .st{font-size:11.5px;font-weight:900;color:var(--cream);min-width:56px;flex:0 0 auto}
+.srow .sd{font-size:10.5px;font-weight:700;color:var(--dim);flex:1;min-width:0}
+.srow .sc{font-size:9.5px;font-weight:900;color:var(--gold);background:rgba(58,169,124,.12);
+ border:1px solid rgba(58,169,124,.3);border-radius:7px;padding:1px 6px;white-space:nowrap;flex:0 0 auto}
+.srow .sm{font-size:11px;font-weight:900;color:var(--gold);min-width:54px;text-align:left;white-space:nowrap;flex:0 0 auto}
 .atop{display:flex;align-items:center;gap:9px}
 .atop .lg{width:32px;height:32px;border-radius:9px}
 .atop .nm{font-size:13.5px;font-weight:900}
@@ -425,6 +440,7 @@ document.getElementById('nbtn').onclick=async()=>{
 
 /* ---------- TODAY ---------- */
 function itemKey(d,i){return iso(d)+'|'+(i.isGroup?'g:'+i.gid:i.acct.id)+'|'+(i.time||'flex')+'|'+i.type;}
+const MINE=['yt-en','fb-new','tt-small'];   /* الحسابات اللي أنا بمسكها: تظهر في تاب الحسابات بس، ومش في اليوم */
 const CONTROLLED=['yt-en','tt-small','fb-new'];   /* accounts the agent publishes and schedules on */
 const READABLE=['yt-main','yt-ar9','yt-en','tg'];   /* accounts whose published state the refresh can actually read */
 function itemState(d,i){
@@ -443,7 +459,7 @@ function setState(d,i,val){
 }
 function renderToday(){
   const today=cairoToday(); const nowMin=cairoNowMin();
-  const items=itemsFor(today);
+  const items=itemsFor(today).filter(i=>MINE.indexOf(i.acct.id)<0);   /* اليوم = مهامه هو بس، مش حساباتي */
   const timed=items.filter(i=>i.time).sort((x,y)=>clock(x.time)-clock(y.time));
   const flex=items.filter(i=>!i.time);
   const stDone=items.filter(i=>itemState(today,i)==='done').length;
@@ -528,19 +544,30 @@ function nextSlots(a,n){
   }
   return out.sort((x,y)=>(x.d-y.d)||(clock(x.time)-clock(y.time))).slice(0,n);
 }
-const MINE=['yt-en','fb-new','tt-small'];   /* الحسابات اللي أنا بمسكها — هي بس اللي تظهر في التاب ده */
+const ACCT_META={
+  'fb-new':{email:'mralva.inc@gmail.com'},
+  'yt-en':{email:'atfootball991199@gmail.com'},
+  'tt-small':{email:''}          /* مفيش إيميل مسجل للحساب ده */
+};
 function renderAccts(){
   const mine=ACCOUNTS.filter(a=>MINE.indexOf(a.id)>=0);
   const todayItems=itemsFor(cairoToday()).filter(i=>i.acct&&MINE.indexOf(i.acct.id)>=0);
   document.getElementById('a-accts').textContent=ar(mine.length);
   document.getElementById('a-week').textContent=ar(mine.reduce((n,a)=>n+weeklyCount(a),0));
   document.getElementById('a-today').textContent=ar(todayItems.length);
-  document.getElementById('a-sub').textContent='الحسابات اللي أنا بمسكها: كام فيديو في الأسبوع، المواعيد، واللي جاي.';
+  document.getElementById('a-sub').textContent='الحسابات اللي أنا بمسكها: الإيميل، القناة، كل مواعيد النشر، واللي جاي.';
 
   const box=document.getElementById('accts'); box.innerHTML='';
   mine.forEach(a=>{
-    const d=document.createElement('div'); d.className='acct';
+    const meta=ACCT_META[a.id]||{};
     const wk=weeklyCount(a);
+    const rows=(a.slots||[]).map(s=>{
+      const n=(s.days||[]).length;
+      return '<div class="srow"><span class="st">'+s.type+'</span>'+
+        '<span class="sd">'+daysText(s.days)+'</span>'+
+        '<span class="sc">'+ar(n)+' في الأسبوع</span>'+
+        '<span class="sm">'+(s.time?t12(s.time):'وقت حر')+'</span></div>';
+    }).join('') || '<div class="srow"><span class="sd">'+(a.note||'مفيش جدول نشر')+'</span></div>';
     let nx='';
     if((a.slots||[]).length){
       const ns=nextSlots(a,3);
@@ -549,16 +576,14 @@ function renderAccts(){
         '<span class="t">'+t12(s.time)+'</span><span class="y">'+s.type+(s.note?' · '+s.note:'')+'</span></li>').join('')
         :'<li><span class="y">مفيش مواعيد جاية</span></li>')+'</ul></div>';
     }
-    const chips=(a.slots||[]).length
-      ? a.slots.map(s=>'<span class="chip">'+s.type+' · '+daysText(s.days)+' · <b>'+(s.time?t12(s.time):'وقت حر')+'</b></span>').join('')
-      : '<span class="chip">'+(a.note||'مفيش جدول نشر')+'</span>';
-    d.innerHTML='<div class="atop">'+logoSVG(a,20)+
-      '<div style="flex:1;min-width:0"><div class="nm">'+a.name+'</div><div class="hd">'+a.handle+'</div></div>'+
-      '<span class="fol">'+a.followers+' متابع</span></div>'+
-      '<div class="figs"><div class="fig"><b>'+(wk?ar(wk):'—')+'</b><span>فيديو في الأسبوع</span></div>'+
-      '<div class="fig"><b style="font-size:12px;font-weight:800">'+((a.slots||[]).length?ar((a.slots||[]).length)+' نوع':'—')+'</b><span>المحتوى</span></div>'+
-      '<div class="fig"><b style="font-size:12px;font-weight:800">'+(a.f2||'—')+'</b><span>على الحساب</span></div></div>'+
-      '<div class="chips">'+chips+'</div>'+nx;
+    const em=meta.email?'<span>'+esc(meta.email)+'</span>':'<span class="dash">— مش مسجل</span>';
+    const ch=esc((a.plat||'')+(a.handle?' · '+a.handle:''));
+    const d=document.createElement('div'); d.className='acct';
+    d.innerHTML='<div class="atop">'+logoSVG(a,22)+
+        '<div style="flex:1;min-width:0"><div class="nm">'+a.name+'</div><div class="hd">'+a.handle+'</div></div>'+
+        '<span class="fol">'+(wk?ar(wk)+' في الأسبوع':'—')+'</span></div>'+
+      '<div class="meta"><div><b>الإيميل</b>'+em+'</div><div><b>القناة</b><span>'+ch+'</span></div></div>'+
+      '<div class="srows">'+rows+'</div>'+nx;
     box.appendChild(d);
   });
 }
