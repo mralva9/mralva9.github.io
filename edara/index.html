@@ -494,7 +494,7 @@ function renderToday(){
     el.className='bar'+(st==='done'?' done':(st==='todo'?' todo':(st==='plan'?' plan':'')));
     el.innerHTML=(i.isGroup?'<span class="lgrow">'+i.accts.map(a=>logoSVG(a,15)).join('')+'</span>':logoSVG(i.acct,16))+
       '<div class="mid"><div class="nm">'+(i.isGroup?(i.name||'المقطع اليومي'):i.acct.name)+'</div><div class="cd '+cdCls(rem===null?999:rem)+'">'+
-        (i.time?cdText(rem):'وقت حر')+(i.note?' · '+i.note:'')+(i.scheduled?' · مجدول على المنصة':'')+'</div></div>'+
+        (i.time?cdText(rem):'وقت حر')+((i.time&&i.note)?' · '+i.note:'')+(i.scheduled?' · مجدول على المنصة':'')+'</div></div>'+
       '<div class="tag">'+i.type+'</div>'+
       '<div class="acts"><button class="b-done" data-k="done">تم</button><button class="b-todo" data-k="todo">لسه</button></div>';
     el.querySelector('.b-done').onclick=e=>{e.stopPropagation();setState(today,i,'done');};
