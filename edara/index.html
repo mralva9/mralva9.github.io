@@ -528,15 +528,17 @@ function nextSlots(a,n){
   }
   return out.sort((x,y)=>(x.d-y.d)||(clock(x.time)-clock(y.time))).slice(0,n);
 }
+const MINE=['fb-new','ig-old','tt-big','tt-small'];   /* الحسابات اللي أنا بمسكها — هي بس اللي تظهر في التاب ده */
 function renderAccts(){
-  const today=itemsFor(cairoToday());
-  document.getElementById('a-accts').textContent=ar(ACCOUNTS.length);
-  document.getElementById('a-week').textContent=ar(ACCOUNTS.reduce((n,a)=>n+weeklyCount(a),0));
-  document.getElementById('a-today').textContent=ar(today.length);
-  document.getElementById('a-sub').textContent='كل حساب لوحده: كام فيديو في الأسبوع، المواعيد، واللي جاي.';
+  const mine=ACCOUNTS.filter(a=>MINE.indexOf(a.id)>=0);
+  const todayItems=itemsFor(cairoToday()).filter(i=>i.acct&&MINE.indexOf(i.acct.id)>=0);
+  document.getElementById('a-accts').textContent=ar(mine.length);
+  document.getElementById('a-week').textContent=ar(mine.reduce((n,a)=>n+weeklyCount(a),0));
+  document.getElementById('a-today').textContent=ar(todayItems.length);
+  document.getElementById('a-sub').textContent='الحسابات اللي أنا بمسكها: كام فيديو في الأسبوع، المواعيد، واللي جاي.';
 
   const box=document.getElementById('accts'); box.innerHTML='';
-  ACCOUNTS.forEach(a=>{
+  mine.forEach(a=>{
     const d=document.createElement('div'); d.className='acct';
     const wk=weeklyCount(a);
     let nx='';
