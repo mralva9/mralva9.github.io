@@ -327,6 +327,12 @@ a { color: inherit; }
   margin: 0; font-size: 14.8px; font-weight: 500; line-height: 1.62;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.24em;
 }
+.pl-short .thumb { aspect-ratio: 9 / 16; }
+.pl-short .thumb img { object-fit: cover; }
+.frame.is-short { aspect-ratio: 9 / 16; max-width: 380px; margin-inline: auto; border-radius: 14px; overflow: hidden; }
+.card-title a { color: inherit; text-decoration: none; }
+.card-title a:hover { color: var(--accent); }
+.pl-play { cursor: pointer; }
 .card-meta { margin-block-start: 12px; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .card-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .6; }
 .frame { position: relative; aspect-ratio: 16 / 9; background: #000; }

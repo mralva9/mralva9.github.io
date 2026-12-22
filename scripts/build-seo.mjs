@@ -9,7 +9,7 @@
  * - sitemap.xml جديد يغطي كل الصفحات.
  * السكربت آمن إنه يتشغل كل يوم: بيقرا data.json بس، ومش بيلمس app.js ولا style.css.
  */
-import { readFile, writeFile, mkdir, copyFile, access, readdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, access, readdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
@@ -244,7 +244,7 @@ function videoPage(v, ctx) {
   if (v.dt) facts.push(`<div><dt>تاريخ النشر</dt><dd>${esc(arDate(v.dt))}</dd></div>`);
   if (v.v) facts.push(`<div><dt>المشاهدات</dt><dd>${esc(fmtViews(v.v))}</dd></div>`);
   if (v.l) facts.push(`<div><dt>النوع</dt><dd>بث مباشر</dd></div>`);
-  for (const p of pls) facts.push(`<div><dt>قايمة تشغيل</dt><dd><a href="/#playlist-${esc(p.id)}">${esc(p.name)}</a></dd></div>`);
+  for (const p of pls) facts.push(`<div><dt>قايمة تشغيل</dt><dd><a href="/playlists/${esc(p.id)}.html">${esc(p.name)}</a></dd></div>`);
 
   const related = (ctx.byCat[v.c] || []).filter((x) => x.id !== v.id).slice(0, 6);
   const relHtml = related.length
@@ -363,6 +363,168 @@ ${FOOTER}
 `;
 }
 
+/* ---------- صفحة قايمة تشغيل ----------
+   صفحة HTML مستقلة لكل قايمة: اسم القايمة، عدد الفيديوهات، وكروت فيها الغلاف والمدة
+   والمشاهدات، وكل فيديو بيتشغل جوه الموقع بنفس مشغل الصفحة الرئيسية. */
+const COURSE_PLAYLIST = 'PLttY6nbKwy2T4HndAxPFlNTAbwhwjKJW2';
+const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>';
+
+function playlistPage(p, ctx) {
+  const { byIdAll, playlists, thumbs, shortThumbs } = ctx;
+  const list = (p.vids || []).map((id) => byIdAll[id]).filter(Boolean);
+  const canonical = `${SITE}/playlists/${p.id}.html`;
+  const name = p.name;
+  const count = list.length;
+  const thumbOf = (v) => {
+    if (v.short) {
+      return (shortThumbs && shortThumbs.has(v.id)) ? `${SITE}/assets/shorts/${v.id}.webp` : `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
+    }
+    return ((thumbs && thumbs.has(v.id)) ? `${SITE}/assets/thumbs/${v.id}.webp` : `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`);
+  };
+  const cover = count ? thumbOf(list[0]) : `${SITE}/assets/img/og-cover.png`;
+  const desc = `قايمة تشغيل «${name}» من قناة ${SITE_NAME}: ${count} فيديو عن الاستثمار والبورصة المصرية، كل فيديو بمدته ومشاهداته وبيتشغل هنا على الموقع.`;
+
+  const cards = list.map((v) => {
+    const isShort = !!v.short;
+    const href = isShort ? `https://www.youtube.com/shorts/${esc(v.id)}` : `/videos/${esc(v.id)}.html`;
+    const extra = isShort ? ' target="_blank" rel="noopener"' : '';
+    const badge = isShort ? '<span class="dur">شورت</span>' : (v.d ? `<span class="dur">${esc(v.d)}</span>` : '');
+    const meta = `${v.v ? `<span>${esc(fmtViews(v.v))}</span>` : ''}${v.v && v.dt ? '<span class="dot"></span>' : ''}${v.dt ? `<span>${esc(arDate(v.dt))}</span>` : ''}`;
+    return `      <article class="card${isShort ? ' pl-short' : ''}">
+        <div class="thumb pl-play${isShort ? ' is-short' : ''}" data-vid="${esc(v.id)}" data-title="${esc(v.t)}" role="button" tabindex="0" aria-label="شغّل: ${esc(v.t)}">
+          <img src="${thumbOf(v)}" alt="غلاف ${isShort ? 'شورت' : 'فيديو'}: ${esc(v.t)}" width="480" height="270" loading="lazy" decoding="async">
+          ${badge}
+          <span class="play"><i>${PLAY_ICON}</i></span>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title"><a href="${href}"${extra}>${esc(v.t)}</a></h3>
+          <p class="card-meta">${meta}</p>
+        </div>
+      </article>`;
+  }).join('\n');
+
+  const others = playlists.filter((x) => x.id !== p.id).slice(0, 8);
+  const othersHtml = others.length
+    ? `<section class="vpage-related">
+      <h2>قوايم تشغيل تانية</h2>
+      <ul>${others.map((o) => `<li><a href="/playlists/${esc(o.id)}.html">${esc(o.name)}</a> <span>${(o.vids || []).length} فيديو</span></li>`).join('')}</ul>
+    </section>`
+    : '';
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': canonical,
+        name: name,
+        description: desc,
+        url: canonical,
+        inLanguage: 'ar',
+        isPartOf: { '@id': SITE + '/#website' },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: count,
+          itemListElement: list.map((v, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            url: v.short ? `https://www.youtube.com/shorts/${v.id}` : `${SITE}/videos/${v.id}.html`,
+            name: v.t,
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE + '/' },
+          { '@type': 'ListItem', position: 2, name: 'قوايم التشغيل', item: SITE + '/#playlists' },
+          { '@type': 'ListItem', position: 3, name: name, item: canonical },
+        ],
+      },
+    ],
+  };
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(name)} — قايمة تشغيل (${count} فيديو) | ${SITE_NAME}</title>
+<meta name="description" content="${esc(desc.slice(0, 300))}">
+<link rel="canonical" href="${canonical}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${SITE_NAME}">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:url" content="${canonical}">
+<meta property="og:title" content="${esc(name)}">
+<meta property="og:description" content="${esc(desc.slice(0, 200))}">
+<meta property="og:image" content="${cover}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(name)}">
+<meta name="twitter:description" content="${esc(desc.slice(0, 200))}">
+<meta name="twitter:image" content="${cover}">
+${HEAD_ICONS}
+<script type="application/ld+json">
+${JSON.stringify(ld, null, 2)}
+</script>
+<!-- visitor counter: GoatCounter -->
+<script data-goatcounter="https://mralva9.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+${HEADER}
+<main id="main" class="wrap vpage">
+  <nav class="crumbs" aria-label="مسار التنقل">
+    <a href="/">${SITE_NAME}</a> <span aria-hidden="true">/</span>
+    <a href="/#playlists">قوايم التشغيل</a> <span aria-hidden="true">/</span>
+    <span>${esc(name)}</span>
+  </nav>
+  <div class="pl-detail-head">
+    <div>
+      <h1>${esc(name)}</h1>
+      <p>${count} فيديو في القايمة · قناة ${SITE_NAME}</p>
+    </div>
+    <a class="btn btn-outline btn-sm" href="${CHANNEL_URL}" target="_blank" rel="noopener">القناة على يوتيوب</a>
+  </div>
+  <p class="vdesc">${esc(desc)}</p>
+  <div class="pl-detail">
+    <div class="grid">
+${cards}
+    </div>
+  </div>
+  ${othersHtml}
+  <p class="vpage-back"><a href="/#playlists">كل قوايم التشغيل</a> · <a href="/videos/">كل الفيديوهات</a> · <a href="/">الرئيسية</a></p>
+</main>
+${FOOTER}
+<script>
+(function () {
+  function play(box) {
+    var id = box.getAttribute('data-vid');
+    if (!id) return;
+    var frame = document.createElement('div');
+    frame.className = 'frame' + (box.className.indexOf('is-short') !== -1 ? ' is-short' : '');
+    var iframe = document.createElement('iframe');
+    iframe.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+    iframe.title = box.getAttribute('data-title') || 'فيديو';
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    frame.appendChild(iframe);
+    box.replaceWith(frame);
+  }
+  var boxes = document.querySelectorAll('.pl-play');
+  for (var i = 0; i < boxes.length; i++) {
+    boxes[i].addEventListener('click', function () { play(this); });
+    boxes[i].addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(this); }
+    });
+  }})();
+</script>
+</body>
+</html>
+`;
+}
+
 /* ---------- نص ثابت جوه index.html ---------- */
 function homeBlocks(ctx) {
   const { videos, shorts, playlists, cats, quotes, people } = ctx;
@@ -392,7 +554,7 @@ ${shorts.slice(0, 60).map((s) => `        <li><a href="https://www.youtube.com/s
   const plList = `<div class="seo-list">
       <h3>قوايم التشغيل (${playlists.length})</h3>
       <ul>
-${playlists.map((p) => `        <li><a href="/#playlist-${p.id}">${esc(p.name)}</a> <span>${(p.vids && p.vids.length) || p.count || 0} فيديو</span></li>`).join('\n')}
+${playlists.map((p) => `        <li><a href="/playlists/${p.id}.html">${esc(p.name)}</a> <span>${(p.vids && p.vids.length) || p.count || 0} فيديو</span></li>`).join('\n')}
       </ul>
     </div>`;
 
@@ -411,11 +573,14 @@ ${playlists.map((p) => `        <li><a href="/#playlist-${p.id}">${esc(p.name)}<
 }
 
 /* ---------- sitemap ---------- */
-function sitemap(videos) {
+function sitemap(videos, playlists) {
   const urls = [];
   urls.push({ loc: SITE + '/', lastmod: BUILD_DATE, changefreq: 'daily', priority: '1.0' });
   urls.push({ loc: SITE + '/videos/', lastmod: BUILD_DATE, changefreq: 'weekly', priority: '0.9' });
   urls.push({ loc: SITE + '/credits.html', lastmod: BUILD_DATE, changefreq: 'yearly', priority: '0.2' });
+  for (const p of playlists || []) {
+    urls.push({ loc: `${SITE}/playlists/${p.id}.html`, lastmod: p.lastmod || BUILD_DATE, changefreq: 'weekly', priority: '0.7' });
+  }
   for (const v of videos) {
     urls.push({ loc: `${SITE}/videos/${v.id}.html`, lastmod: v.dt || BUILD_DATE, changefreq: 'monthly', priority: '0.8' });
   }
@@ -438,11 +603,32 @@ async function main() {
 
   const videos = (data.videos || []).slice();
   const shorts = (data.shorts || []).slice();
+  /* المتاح بس: فيديوهات وشورتس. أي حاجة مش موجودة في data.json (أعضاء/خاص) مش بتتحسب */
+  const publicIds = new Set([...videos.map((v) => v.id), ...shorts.map((s) => s.id)]);
+  const byId = {};
+  for (const v of videos) byId[v.id] = v;
+  const byIdAll = {};
+  for (const v of videos) byIdAll[v.id] = v;
+  for (const s of shorts) byIdAll[s.id] = { ...s, short: true };
   const playlists = (data.playlists || []).map((p) => ({
     ...p,
     name: p.name || p.t || '',
     count: p.count || p.n || (p.vids ? p.vids.length : 0),
-  }));
+  }))
+    /* الفيديوهات المتاحة بس: أي فيديو مش في data.json (أعضاء/خاص) بيتشال من الصفحة */
+    .map((p) => ({ ...p, vids: (p.vids || []).filter((id) => publicIds.has(id)) }))
+    .filter((p) => p.vids.length > 0)
+    .map((p) => ({ ...p, count: p.vids.length }))
+    /* الكورس الأول، وبعدين الأكبر عدد فيديوهات */
+    .sort((a, b) => {
+      if (a.id === COURSE_PLAYLIST) return -1;
+      if (b.id === COURSE_PLAYLIST) return 1;
+      return (b.vids.length - a.vids.length) || String(a.name).localeCompare(String(b.name), 'ar');
+    });
+  for (const p of playlists) {
+    const dates = p.vids.map((id) => byId[id] && byId[id].dt).filter(Boolean).sort();
+    p.lastmod = dates.length ? dates[dates.length - 1] : BUILD_DATE;
+  }
   const catsFromData = (data.meta && data.meta.cats) || [];
   const cats = catsFromData.length ? catsFromData : CATS.map(([id, label]) => ({ id, label }));
 
@@ -460,8 +646,12 @@ async function main() {
   try {
     thumbs = new Set((await readdir(path.join(ROOT, 'assets/thumbs'))).map((f) => f.replace(/\.webp$/, '')));
   } catch (e) { /* الفولدر مش موجود، كله هيستخدم صور يوتيوب */ }
+  let shortThumbs = new Set();
+  try {
+    shortThumbs = new Set((await readdir(path.join(ROOT, 'assets/shorts'))).map((f) => f.replace(/\.webp$/, '')));
+  } catch (e) { /* مفيش صور شورتس محلية */ }
 
-  const ctx = { videos, shorts, playlists, cats, byCat, vidToPlaylists, quotes, people, thumbs };
+  const ctx = { videos, shorts, playlists, cats, byCat, vidToPlaylists, quotes, people, thumbs, byId, byIdAll, shortThumbs };
 
   // صفحات الفيديوهات
   const dir = path.join(ROOT, 'videos');
@@ -470,6 +660,19 @@ async function main() {
     await writeFile(path.join(dir, `${v.id}.html`), videoPage(v, ctx), 'utf8');
   }
   await writeFile(path.join(dir, 'index.html'), hubPage(ctx), 'utf8');
+
+  // صفحات قوايم التشغيل
+  const plDir = path.join(ROOT, 'playlists');
+  await mkdir(plDir, { recursive: true });
+  const keep = new Set(playlists.map((p) => p.id + '.html'));
+  for (const p of playlists) {
+    await writeFile(path.join(plDir, p.id + '.html'), playlistPage(p, ctx), 'utf8');
+  }
+  try {
+    for (const f of await readdir(plDir)) {
+      if (f.endsWith('.html') && !keep.has(f)) await unlink(path.join(plDir, f));
+    }
+  } catch (e) { /* الفولدر جديد */ }
 
   // نص ثابت في index.html
   const homePath = path.join(ROOT, 'index.html');
@@ -508,11 +711,12 @@ async function main() {
   await writeFile(homePath, home, 'utf8');
 
   // sitemap
-  await writeFile(path.join(ROOT, 'sitemap.xml'), sitemap(videos), 'utf8');
+  await writeFile(path.join(ROOT, 'sitemap.xml'), sitemap(videos, playlists), 'utf8');
 
   console.log(`صفحات فيديوهات: ${videos.length}`);
+  console.log(`صفحات قوايم تشغيل: ${playlists.length}`);
   console.log(`فهرس: videos/index.html`);
-  console.log(`sitemap: ${videos.length + 3} رابط`);
+  console.log(`sitemap: ${videos.length + playlists.length + 3} رابط`);
   console.log(`أغلفة قوايم اتعملت من صور الفيديوهات: ${coversMade}`);
 }
 
