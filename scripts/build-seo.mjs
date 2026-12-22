@@ -279,6 +279,8 @@ ${HEAD_ICONS}
 <script type="application/ld+json">
 ${JSON.stringify(ld, null, 2)}
 </script>
+<!-- visitor counter: GoatCounter -->
+<script data-goatcounter="https://mralva9.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
@@ -342,6 +344,8 @@ function hubPage(ctx) {
 <meta property="og:description" content="فهرس كامل لفيديوهات القناة مرتبة بالموضوع.">
 <meta property="og:image" content="${SITE}/assets/img/og-cover.png">
 ${HEAD_ICONS}
+<!-- visitor counter: GoatCounter -->
+<script data-goatcounter="https://mralva9.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
