@@ -375,10 +375,9 @@ function playlistPage(p, ctx) {
   const canonical = `${SITE}/playlists/${p.id}.html`;
   const name = p.name;
   const count = list.length;
+  /* الشورتس: صورتها المحلية فاضية، فبناخد فريم يوتيوب العمودي (oar2) وبعده hqdefault */
   const thumbOf = (v) => {
-    if (v.short) {
-      return (shortThumbs && shortThumbs.has(v.id)) ? `${SITE}/assets/shorts/${v.id}.webp` : `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
-    }
+    if (v.short) return `https://i.ytimg.com/vi/${v.id}/oar2.jpg`;
     return ((thumbs && thumbs.has(v.id)) ? `${SITE}/assets/thumbs/${v.id}.webp` : `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`);
   };
   const cover = count ? thumbOf(list[0]) : `${SITE}/assets/img/og-cover.png`;
@@ -392,7 +391,7 @@ function playlistPage(p, ctx) {
     const meta = `${v.v ? `<span>${esc(fmtViews(v.v))}</span>` : ''}${v.v && v.dt ? '<span class="dot"></span>' : ''}${v.dt ? `<span>${esc(arDate(v.dt))}</span>` : ''}`;
     return `      <article class="card${isShort ? ' pl-short' : ''}">
         <div class="thumb pl-play${isShort ? ' is-short' : ''}" data-vid="${esc(v.id)}" data-title="${esc(v.t)}" role="button" tabindex="0" aria-label="شغّل: ${esc(v.t)}">
-          <img src="${thumbOf(v)}" alt="غلاف ${isShort ? 'شورت' : 'فيديو'}: ${esc(v.t)}" width="480" height="270" loading="lazy" decoding="async">
+          <img src="${thumbOf(v)}"${isShort ? ` onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg'"` : ''} alt="غلاف ${isShort ? 'شورت' : 'فيديو'}: ${esc(v.t)}" width="480" height="270" loading="lazy" decoding="async">
           ${badge}
           <span class="play"><i>${PLAY_ICON}</i></span>
         </div>
