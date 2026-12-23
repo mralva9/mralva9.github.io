@@ -40,6 +40,42 @@ const CAT_DESC = {
   gold: 'الذهب والمعادن: السبائك والصناديق الذهبية والفرق بينهم.',
 };
 
+/* ---------- كيان الموقع والشخص ----------
+   بينحطوا في بيانات كل صفحة، عشان إشارة الاسم الإنجليزي Mr Alva
+   تبقى جوه الصفحة نفسها مش بس في الرئيسية. */
+const PERSON_LD = {
+  '@type': 'Person',
+  '@id': SITE + '/#person',
+  name: SITE_NAME,
+  alternateName: ['Mr Alva', 'Mr_Alva', 'مستر ألفا', 'محمد ألفا', 'Mohamed Alva'],
+  description: 'صانع محتوى مصري بيشرح الاستثمار والبورصة المصرية بالعربي، وصاحب قناة Mr Alva على يوتيوب (@mr_alva).',
+  jobTitle: 'صانع محتوى ومستثمر في البورصة المصرية',
+  knowsAbout: ['الاستثمار', 'البورصة المصرية', 'صناديق الاستثمار', 'التحليل الأساسي', 'إدارة المحافظ'],
+  knowsLanguage: 'ar',
+  url: SITE + '/',
+  image: SITE + '/assets/img/logo.png',
+  sameAs: [
+    'https://www.youtube.com/@mr_alva',
+    'https://www.tiktok.com/@mr_alva9',
+    'https://www.youtube.com/@alva_9',
+    'https://www.youtube.com/@Mr_Alva2',
+    'https://www.youtube.com/@actuallyhowitworksdaily',
+    'https://www.instagram.com/mr_alva1',
+    'https://www.tiktok.com/@mr_alva2',
+    'https://t.me/mralva9',
+    'https://linktr.ee/Mr_Alva',
+  ],
+};
+
+const WEBSITE_LD = {
+  '@type': 'WebSite',
+  '@id': SITE + '/#website',
+  url: SITE + '/',
+  name: SITE_NAME,
+  alternateName: ['Mr Alva', 'Mr_Alva'],
+  inLanguage: 'ar',
+};
+
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;')
@@ -221,6 +257,7 @@ function videoPage(v, ctx) {
         inLanguage: 'ar',
         isPartOf: { '@id': SITE + '/#website' },
         publisher: { '@id': SITE + '/#person' },
+        author: { '@id': SITE + '/#person' },
         ...(v.v ? { interactionStatistic: {
           '@type': 'InteractionCounter',
           interactionType: { '@type': 'WatchAction' },
@@ -235,6 +272,8 @@ function videoPage(v, ctx) {
           { '@type': 'ListItem', position: 3, name: v.t, item: canonical },
         ],
       },
+      WEBSITE_LD,
+      PERSON_LD,
     ],
   };
 
@@ -334,16 +373,36 @@ function hubPage(ctx) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كل فيديوهات مستر ألفا (${videos.length}) — فهرس بالموضوع | ${SITE_NAME}</title>
-<meta name="description" content="فهرس كامل لفيديوهات قناة مستر ألفا عن الاستثمار والبورصة المصرية: ${videos.length} فيديو مرتبة بالموضوع، كل واحد بصفحة فيها عنوانه ومدته وتاريخ نشره.">
+<meta name="description" content="فهرس كامل لفيديوهات قناة مستر ألفا (Mr Alva) عن الاستثمار والبورصة المصرية: ${videos.length} فيديو مرتبة بالموضوع، كل واحد بصفحة فيها عنوانه ومدته وتاريخ نشره.">
 <link rel="canonical" href="${canonical}">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${SITE_NAME}">
 <meta property="og:url" content="${canonical}">
 <meta property="og:title" content="كل فيديوهات مستر ألفا — فهرس بالموضوع">
-<meta property="og:description" content="فهرس كامل لفيديوهات القناة مرتبة بالموضوع.">
+<meta property="og:description" content="فهرس كامل لفيديوهات مستر ألفا (Mr Alva) مرتبة بالموضوع.">
 <meta property="og:image" content="${SITE}/assets/img/og-cover.png">
 ${HEAD_ICONS}
+<script type="application/ld+json">
+${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': canonical,
+        url: canonical,
+        name: 'كل فيديوهات مستر ألفا (Mr Alva)',
+        description: `فهرس كامل لفيديوهات قناة مستر ألفا عن الاستثمار والبورصة المصرية: ${videos.length} فيديو مرتبة بالموضوع.`,
+        inLanguage: 'ar',
+        isPartOf: { '@id': SITE + '/#website' },
+        about: { '@id': SITE + '/#person' },
+        author: { '@id': SITE + '/#person' },
+      },
+      WEBSITE_LD,
+      PERSON_LD,
+    ],
+  }, null, 2)}
+</script>
 <!-- visitor counter: GoatCounter -->
 <script data-goatcounter="https://mralva9.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -420,6 +479,8 @@ function playlistPage(p, ctx) {
         url: canonical,
         inLanguage: 'ar',
         isPartOf: { '@id': SITE + '/#website' },
+        about: { '@id': SITE + '/#person' },
+        author: { '@id': SITE + '/#person' },
         mainEntity: {
           '@type': 'ItemList',
           numberOfItems: count,
@@ -439,6 +500,8 @@ function playlistPage(p, ctx) {
           { '@type': 'ListItem', position: 3, name: name, item: canonical },
         ],
       },
+      WEBSITE_LD,
+      PERSON_LD,
     ],
   };
 
