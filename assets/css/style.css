@@ -592,6 +592,7 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:active { background: #98A5B5; 
 .crumbs a:hover { color: var(--accent); }
 .vpage-main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 34px; align-items: start; }
 .vthumb { display: block; position: relative; border-radius: var(--radius); overflow: hidden; background: var(--thumb-bg); box-shadow: var(--shadow); }
+.vplayer { border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .vthumb img { display: block; width: 100%; height: auto; }
 .vplay { position: absolute; inset: 0; margin: auto; width: 62px; height: 62px; border-radius: 50%; background: rgba(12, 17, 22, .62); backdrop-filter: blur(6px); }
 .vplay::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border-inline-start: 17px solid #fff; border-block: 11px solid transparent; transform: translateX(2px); }

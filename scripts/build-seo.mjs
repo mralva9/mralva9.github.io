@@ -190,7 +190,7 @@ const HEAD_ICONS = `<link rel="icon" href="/assets/img/favicon.png" type="image/
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="/assets/img/favicon-192.png">
 <link rel="preload" href="/assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/style.css?v=10">
+<link rel="stylesheet" href="/assets/css/style.css?v=11">
 <script>
 (function () {
   try {
@@ -353,10 +353,9 @@ ${HEADER}
   </nav>
   <article class="vpage-main">
     <div class="vpage-media">
-      <a class="vthumb" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">
-        <img src="${thumb}" alt="غلاف فيديو: ${esc(v.t)}" width="640" height="360" loading="eager" decoding="async">
-        <span class="vplay" aria-hidden="true"></span>
-      </a>
+      <div class="frame vplayer">
+        <iframe src="https://www.youtube-nocookie.com/embed/${v.id}" title="${esc(v.t)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
       <a class="btn btn-solid" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">اتفرج عليه على يوتيوب</a>
     </div>
     <div class="vpage-copy">
