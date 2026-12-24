@@ -76,6 +76,26 @@ const WEBSITE_LD = {
   inLanguage: 'ar',
 };
 
+/* ---------- صور الفيديوهات ----------
+   يوتيوب بيوفّر صورة كبيرة maxresdefault (1280×720) لبعض الفيديوهات بس،
+   والباقي بيرجع 404 — فاللي اتأكدنا منه محفوظ في data/thumbs-maxres.json
+   والباقي بياخد hqdefault (480×360). الصورة الكبيرة أهم لحاجة زي صور نتایج البحث. */
+let MAXRES = new Set();
+let VIDEO_DATES = {};
+function thumbUrl(id) {
+  return MAXRES.has(id)
+    ? `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`
+    : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+}
+
+function durSeconds(d) {
+  const iso = isoDuration(d);
+  if (!iso) return 0;
+  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!m) return 0;
+  return (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0));
+}
+
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;')
@@ -167,7 +187,8 @@ function todayQuotes(quotes) {
 
 /* ---------- قوالب ---------- */
 const HEAD_ICONS = `<link rel="icon" href="/assets/img/favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="/assets/img/logo-mark.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="/assets/img/favicon-192.png">
 <link rel="preload" href="/assets/fonts/plex-arabic-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/style.css?v=10">
 <script>
@@ -235,9 +256,9 @@ function videoPage(v, ctx) {
   const canonical = `${SITE}/videos/${v.id}.html`;
   /* الغلاف: الملف المحلي لو موجود، وإلا صورة يوتيوب نفسها — عشان الفيديو الجديد
      ما يظهرش بمربع مكسور ولا بصورة مشاركة 404 قبل ما حد يحط صورته في الفولدر. */
-  const thumb = (ctx.thumbs && ctx.thumbs.has(v.id))
-    ? `${SITE}/assets/thumbs/${v.id}.webp`
-    : `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
+  const thumb = MAXRES.has(v.id)
+    ? thumbUrl(v.id)
+    : ((ctx.thumbs && ctx.thumbs.has(v.id)) ? `${SITE}/assets/thumbs/${v.id}.webp` : thumbUrl(v.id));
   const title = `${v.t} | ${SITE_NAME}`;
   const dur = isoDuration(v.d);
 
@@ -658,12 +679,68 @@ ${urls.map((u) => `  <url>
 `;
 }
 
+/* ---------- سايت ماب الفيديوهات ----------
+   ملف منفصل بمدخل video:video لكل فيديو: صورة الغلاف والمدة وتاريخ النشر والمشغل.
+   ده اللي جوجل بيقرا منه صفحات الفيديو وصورها. */
+function videoSitemap(videos, cats, vidToPlaylists, playlists) {
+  const entries = videos.map((v) => {
+    const pls = (vidToPlaylists[v.id] || []).map((pid) => playlists.find((p) => p.id === pid)).filter(Boolean);
+    const desc = videoDescription(v, cats, pls.map((p) => p.name)).slice(0, 1800);
+    const secs = durSeconds(v.d);
+    return `  <url>
+    <loc>${SITE}/videos/${v.id}.html</loc>
+    ${v.dt ? `<lastmod>${v.dt}</lastmod>` : ''}
+    <video:video>
+      <video:thumbnail_loc>${thumbUrl(v.id)}</video:thumbnail_loc>
+      <video:title>${esc(v.t)}</video:title>
+      <video:description>${esc(desc)}</video:description>
+      <video:player_loc>https://www.youtube.com/embed/${v.id}</video:player_loc>
+      ${secs ? `<video:duration>${secs}</video:duration>` : ''}
+      ${v.dt ? `<video:publication_date>${v.dt}T00:00:00+02:00</video:publication_date>` : ''}
+      <video:family_friendly>yes</video:family_friendly>
+      <video:live>no</video:live>
+    </video:video>
+  </url>`;
+  }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+${entries}
+</urlset>
+`;
+}
+
+function sitemapIndex() {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>${SITE}/sitemap.xml</loc>
+    <lastmod>${BUILD_DATE}</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>${SITE}/sitemap-videos.xml</loc>
+    <lastmod>${BUILD_DATE}</lastmod>
+  </sitemap>
+</sitemapindex>
+`;
+}
+
 /* ---------- main ---------- */
 async function main() {
   const data = JSON.parse(await readFile(path.join(ROOT, 'data.json'), 'utf8'));
   const { quotes, people } = await readQuotes();
+  try {
+    const mx = JSON.parse(await readFile(path.join(ROOT, 'data/thumbs-maxres.json'), 'utf8'));
+    MAXRES = new Set(Array.isArray(mx.ids) ? mx.ids : []);
+  } catch (e) { MAXRES = new Set(); }
+  try {
+    const vd = JSON.parse(await readFile(path.join(ROOT, 'data/video-dates.json'), 'utf8'));
+    VIDEO_DATES = vd.dates || {};
+  } catch (e) { VIDEO_DATES = {}; }
 
   const videos = (data.videos || []).slice();
+  /* تواريخ النشر: خلاصة يوتيوب فيها آخر ١٥ فيديو بس، فالباقي بيتاخد من data/video-dates.json
+     عشان uploadDate ما يتغيرش كل يوم (ده كان بيقول لجوجل إن كل الفيديوهات جديدة). */
+  for (const v of videos) if (!v.dt && VIDEO_DATES[v.id]) v.dt = VIDEO_DATES[v.id];
   const shorts = (data.shorts || []).slice();
   /* المتاح بس: فيديوهات وشورتس. أي حاجة مش موجودة في data.json (أعضاء/خاص) مش بتتحسب */
   const publicIds = new Set([...videos.map((v) => v.id), ...shorts.map((s) => s.id)]);
@@ -774,6 +851,8 @@ async function main() {
 
   // sitemap
   await writeFile(path.join(ROOT, 'sitemap.xml'), sitemap(videos, playlists), 'utf8');
+  await writeFile(path.join(ROOT, 'sitemap-videos.xml'), videoSitemap(videos, cats, vidToPlaylists, playlists), 'utf8');
+  await writeFile(path.join(ROOT, 'sitemap-index.xml'), sitemapIndex(), 'utf8');
 
   console.log(`صفحات فيديوهات: ${videos.length}`);
   console.log(`صفحات قوايم تشغيل: ${playlists.length}`);

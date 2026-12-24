@@ -3,3 +3,4 @@ Allow: /
 
 Sitemap: https://mralva9.github.io/sitemap.xml
 Sitemap: https://mralva9.github.io/sitemap-index.xml
+Sitemap: https://mralva9.github.io/sitemap-videos.xml
