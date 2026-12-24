@@ -1358,6 +1358,10 @@
     return !!(item && (item.s === 1 || SHORTS_MAP[item.id]));
   }
 
+  /* القسم ده بيعرض الفيديوهات الطويلة بس — الشورتس بتتشال من الكروت ومن البحث
+     كمان (طلب المستخدم ٢٤ ديسمبر). الفلتر قبل أي عرض أو ترتيب. */
+  ANALYSIS = ANALYSIS.filter(function (x) { return !analysisVertical(x); });
+
   var ICON_EXPAND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5"/></svg>';
   var ICON_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
 
