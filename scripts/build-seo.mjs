@@ -655,11 +655,15 @@ ${playlists.map((p) => `        <li><a href="/playlists/${p.id}.html">${esc(p.na
 }
 
 /* ---------- sitemap ---------- */
-function sitemap(videos, playlists) {
+function sitemap(videos, playlists, stocks) {
   const urls = [];
   urls.push({ loc: SITE + '/', lastmod: BUILD_DATE, changefreq: 'daily', priority: '1.0' });
   urls.push({ loc: SITE + '/videos/', lastmod: BUILD_DATE, changefreq: 'weekly', priority: '0.9' });
   urls.push({ loc: SITE + '/credits.html', lastmod: BUILD_DATE, changefreq: 'yearly', priority: '0.2' });
+  urls.push({ loc: SITE + '/stocks/', lastmod: BUILD_DATE, changefreq: 'weekly', priority: '0.9' });
+  for (const st of stocks || []) {
+    urls.push({ loc: `${SITE}/stocks/${st.slug}.html`, lastmod: st.dt || BUILD_DATE, changefreq: 'monthly', priority: '0.8' });
+  }
   for (const p of playlists || []) {
     urls.push({ loc: `${SITE}/playlists/${p.id}.html`, lastmod: p.lastmod || BUILD_DATE, changefreq: 'weekly', priority: '0.7' });
   }
@@ -675,6 +679,203 @@ ${urls.map((u) => `  <url>
     <priority>${u.priority}</priority>
   </url>`).join('\n')}
 </urlset>
+`;
+}
+
+/* ---------- صفحات الأسهم ----------
+   صفحة لكل سهم عنده فيديو تحليل على قناة الألفا. كل رقم في الصفحة منقول
+   من وصف فيديو التحليل نفسه — مفيش رقم من عندنا. */
+const ANALYSIS_CHANNEL = 'https://www.youtube.com/@alva_9';
+
+function stockPage(st, all) {
+  const canonical = `${SITE}/stocks/${st.slug}.html`;
+  const title = `تحليل سهم ${st.name} (${st.ticker}) — الأرقام والفيديو | ${SITE_NAME}`;
+  const desc = st.lead;
+  const videoUrl = `https://www.youtube.com/watch?v=${st.video}`;
+  const others = all.filter((x) => x.slug !== st.slug);
+
+  const facts = [];
+  facts.push(`<div><dt>السهم</dt><dd>${esc(st.name)} — ${esc(st.ticker)}</dd></div>`);
+  if (st.sector) facts.push(`<div><dt>القطاع</dt><dd>${esc(st.sector)}</dd></div>`);
+  facts.push(`<div><dt>تاريخ التحليل</dt><dd>${esc(arDate(st.dt))}</dd></div>`);
+  if (st.dur) facts.push(`<div><dt>مدة الفيديو</dt><dd>${esc(st.dur)}</dd></div>`);
+  facts.push(`<div><dt>القناة</dt><dd><a href="${ANALYSIS_CHANNEL}" target="_blank" rel="noopener">الألفا | Alva</a></dd></div>`);
+
+  const numsHtml = (st.numbers && st.numbers.length)
+    ? `<section class="vpage-related">
+      <h2>الأرقام اللي في التحليل</h2>
+      <ul>${st.numbers.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+      <p class="vnote">الأرقام دي زي ما هي مكتوبة في وصف فيديو التحليل على قناة الألفا، المنشور في ${esc(arDate(st.dt))} — <a href="${videoUrl}" target="_blank" rel="noopener">الفيديو</a>.</p>
+    </section>`
+    : `<section class="vpage-related">
+      <h2>الأرقام</h2>
+      <p class="vdesc">الفيديو ده مبني على أرقام الشركة، ومفيش أرقام مكتوبة في وصفه. الأرقام كلها جوّه الفيديو نفسه.</p>
+      <p class="vnote">مش بنكتب رقم مش منشور في التحليل — عشان كده الصفحة دي مافيهاش أرقام.</p>
+    </section>`;
+
+  const topicsHtml = (st.topics && st.topics.length)
+    ? `<section class="vpage-related">
+      <h2>اللي الفيديو بيغطيه</h2>
+      <ul>${st.topics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    </section>`
+    : '';
+
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'VideoObject',
+        '@id': canonical + '#video',
+        name: st.vtitle || `تحليل سهم ${st.name}`,
+        description: desc,
+        thumbnailUrl: [thumbUrl(st.video)],
+        uploadDate: (st.dt || BUILD_DATE) + 'T00:00:00+02:00',
+        ...(st.dur ? { duration: isoDuration(st.dur) } : {}),
+        url: videoUrl,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${st.video}`,
+        inLanguage: 'ar',
+        isPartOf: { '@id': SITE + '/#website' },
+        publisher: { '@id': SITE + '/#person' },
+        author: { '@id': SITE + '/#person' },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE + '/' },
+          { '@type': 'ListItem', position: 2, name: 'تحليل الأسهم', item: SITE + '/stocks/' },
+          { '@type': 'ListItem', position: 3, name: `تحليل سهم ${st.name}`, item: canonical },
+        ],
+      },
+      WEBSITE_LD,
+      PERSON_LD,
+    ],
+  };
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc.slice(0, 300))}">
+<link rel="canonical" href="${canonical}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="${SITE_NAME}">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:url" content="${canonical}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc.slice(0, 200))}">
+<meta property="og:image" content="${thumbUrl(st.video)}">
+<meta property="og:video" content="${videoUrl}">
+<meta name="twitter:card" content="summary_large_image">
+${HEAD_ICONS}
+<script type="application/ld+json">
+${JSON.stringify(ld, null, 2)}
+</script>
+<!-- visitor counter: GoatCounter -->
+<script data-goatcounter="https://mralva9.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+${HEADER}
+<main id="main" class="wrap vpage">
+  <nav class="crumbs" aria-label="مسار التنقل">
+    <a href="/">${SITE_NAME}</a> <span aria-hidden="true">/</span>
+    <a href="/stocks/">تحليل الأسهم</a> <span aria-hidden="true">/</span>
+    <span>${esc(st.name)}</span>
+  </nav>
+  <article class="vpage-main">
+    <div class="vpage-media">
+      <div class="frame vplayer">
+        <iframe src="https://www.youtube-nocookie.com/embed/${st.video}" title="${esc(st.vtitle || st.name)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <a class="btn btn-solid" href="${videoUrl}" target="_blank" rel="noopener">اتفرج عليه على يوتيوب</a>
+    </div>
+    <div class="vpage-copy">
+      <h1>تحليل سهم ${esc(st.name)}</h1>
+      <dl class="vfacts">${facts.join('')}</dl>
+      <p class="vdesc">${esc(desc)}</p>
+      <p class="vnote">المحتوى للتوعية والتثقيف فقط، وليس توصية بالشراء أو البيع.</p>
+    </div>
+  </article>
+  ${numsHtml}
+  ${topicsHtml}
+  <section class="vpage-related">
+    <h2>تحليلات أسهم تانية على القناة</h2>
+    <ul>${others.map((o) => `<li><a href="/stocks/${esc(o.slug)}.html">تحليل سهم ${esc(o.name)}</a> <span>${esc(o.ticker)}</span></li>`).join('')}</ul>
+  </section>
+  <p class="vpage-back"><a href="/stocks/">كل تحليلات الأسهم</a> · <a href="/videos/">كل الفيديوهات</a> · <a href="/">الرئيسية</a></p>
+</main>
+${FOOTER}
+</body>
+</html>
+`;
+}
+
+function stocksIndex(stocks) {
+  const canonical = `${SITE}/stocks/`;
+  const cards = stocks.map((st) => `      <article class="card">
+        <div class="card-body">
+          <h3 class="card-title"><a href="/stocks/${esc(st.slug)}.html">تحليل سهم ${esc(st.name)}</a></h3>
+          <p class="card-meta"><span>${esc(st.ticker)}</span><span class="dot"></span><span>${esc(arDate(st.dt))}</span></p>
+        </div>
+      </article>`).join('\n');
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': canonical,
+        url: canonical,
+        name: 'تحليل الأسهم المصرية',
+        description: `تحليل أسهم البورصة المصرية على قناة الألفا: ${stocks.length} سهم، لكل سهم صفحة فيها الفيديو والأرقام.`,
+        inLanguage: 'ar',
+        isPartOf: { '@id': SITE + '/#website' },
+        about: { '@id': SITE + '/#person' },
+        author: { '@id': SITE + '/#person' },
+      },
+      WEBSITE_LD,
+      PERSON_LD,
+    ],
+  };
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحليل الأسهم المصرية — ${stocks.length} سهم بالأرقام والفيديو | ${SITE_NAME}</title>
+<meta name="description" content="تحليل أسهم البورصة المصرية على قناة الألفا: ${stocks.length} أسهم، لكل سهم صفحة فيها فيديو التحليل والأرقام اللي فيه. الاستثمار والبورصة المصرية مع مستر ألفا.">
+<link rel="canonical" href="${canonical}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${SITE_NAME}">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:url" content="${canonical}">
+<meta property="og:title" content="تحليل الأسهم المصرية | ${SITE_NAME}">
+<meta property="og:image" content="${SITE}/assets/img/og-cover.png">
+${HEAD_ICONS}
+<script type="application/ld+json">
+${JSON.stringify(ld, null, 2)}
+</script>
+<!-- visitor counter: GoatCounter -->
+<script data-goatcounter="https://mralva9.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+${HEADER}
+<main id="main" class="wrap vpage">
+  <nav class="crumbs" aria-label="مسار التنقل"><a href="/">${SITE_NAME}</a> <span aria-hidden="true">/</span> <span>تحليل الأسهم</span></nav>
+  <h1>تحليل الأسهم المصرية</h1>
+  <p class="vdesc">${stocks.length} أسهم من البورصة المصرية، لكل واحد فيديو تحليل على قناة <a href="${ANALYSIS_CHANNEL}" target="_blank" rel="noopener">الألفا | Alva</a> وصفحة هنا فيها الفيديو والأرقام اللي في التحليل.</p>
+  <div class="grid">
+${cards}
+  </div>
+  <p class="vpage-back"><a href="/videos/">كل الفيديوهات</a> · <a href="/">الرئيسية</a></p>
+</main>
+${FOOTER}
+</body>
+</html>
 `;
 }
 
@@ -721,6 +922,14 @@ function sitemapIndex() {
   </sitemap>
 </sitemapindex>
 `;
+}
+
+async function readStocks() {
+  try {
+    const j = JSON.parse(await readFile(path.join(ROOT, 'data/stocks.json'), 'utf8'));
+    return (j.stocks || []).filter((x) => x && x.slug && x.video)
+      .sort((a, b) => String(b.dt || '').localeCompare(String(a.dt || '')));
+  } catch (e) { return []; }
 }
 
 /* ---------- main ---------- */
@@ -812,6 +1021,17 @@ async function main() {
     }
   } catch (e) { /* الفولدر جديد */ }
 
+  /* صفحات الأسهم: صفحة لكل سهم + صفحة فهرس */
+  const stocks = await readStocks();
+  if (stocks.length) {
+    const stDir = path.join(ROOT, 'stocks');
+    await mkdir(stDir, { recursive: true });
+    for (const st of stocks) {
+      await writeFile(path.join(stDir, st.slug + '.html'), stockPage(st, stocks), 'utf8');
+    }
+    await writeFile(path.join(stDir, 'index.html'), stocksIndex(stocks), 'utf8');
+  }
+
   // نص ثابت في index.html
   const homePath = path.join(ROOT, 'index.html');
   let home = await readFile(homePath, 'utf8');
@@ -849,7 +1069,7 @@ async function main() {
   await writeFile(homePath, home, 'utf8');
 
   // sitemap
-  await writeFile(path.join(ROOT, 'sitemap.xml'), sitemap(videos, playlists), 'utf8');
+  await writeFile(path.join(ROOT, 'sitemap.xml'), sitemap(videos, playlists, stocks), 'utf8');
   await writeFile(path.join(ROOT, 'sitemap-videos.xml'), videoSitemap(videos, cats, vidToPlaylists, playlists), 'utf8');
   await writeFile(path.join(ROOT, 'sitemap-index.xml'), sitemapIndex(), 'utf8');
 
@@ -857,6 +1077,7 @@ async function main() {
   console.log(`صفحات قوايم تشغيل: ${playlists.length}`);
   console.log(`فهرس: videos/index.html`);
   console.log(`sitemap: ${videos.length + playlists.length + 3} رابط`);
+  console.log(`صفحات أسهم: ${stocks.length} + فهرس`);
   console.log(`أغلفة قوايم اتعملت من صور الفيديوهات: ${coversMade}`);
 }
 
