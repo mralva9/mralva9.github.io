@@ -412,11 +412,16 @@ a { color: inherit; }
 [data-theme="dark"] .about-side h3 { color: rgba(243, 245, 248, .5); }
 .links { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .links a {
-  display: block; text-decoration: none; font-size: 14.5px; padding: 11px 16px; border-radius: 12px;
+  display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 14.5px; padding: 11px 16px; border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, .14); color: var(--about-fg);
   transition: background .16s, border-color .16s, transform .16s;
 }
 .links a:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .3); transform: translateX(-2px); }
+.links .platform-icon { width: 24px; height: 24px; flex: 0 0 24px; display: block; }
+.links .tiktok-cyan { fill: #25F4EE; transform: translate(-.55px, -.25px); }
+.links .tiktok-pink { fill: #FE2C55; transform: translate(.55px, .35px); }
+.links .tiktok-main { fill: var(--tiktok-mark, #111111); }
+[data-theme="dark"] .links .tiktok-main { --tiktok-mark: #FFFFFF; }
 
 /* ---------- footer ---------- */
 .site-footer { padding-block: 34px; border-block-start: 1px solid var(--line); }
